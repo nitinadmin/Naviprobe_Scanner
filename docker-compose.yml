@@ -1,0 +1,105 @@
+# ── NaviProbe Docker Compose ─────────────────────────────────────────
+#
+# Usage:
+#   cp .env.example .env            # add your ANTHROPIC_API_KEY (or set it below)
+#   docker compose up               # dashboard at http://localhost:8000
+#   docker compose --profile demo up  # also starts the vulnerable demo app
+#
+# The database is a single SQLite file inside the `naviprobe-data` volume —
+# there is no separate database service to run.
+# ────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── NaviProbe Scanner + Dashboard ─────────────────────────────────
+  naviprobe:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: naviprobe:${NAVIPROBE_TAG:-latest}
+    container_name: naviprobe
+    # Bind to loopback only — the API has no TLS and a single shared token.
+    # Change the host part deliberately if you need LAN access.
+    ports:
+      - "127.0.0.1:${NAVIPROBE_PORT:-8000}:8000"
+    # .env is optional — if it's missing, pass the key via `environment` below
+    # or set it at runtime from the dashboard.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - LLM_PROVIDER=${LLM_PROVIDER:-anthropic}
+      - LLM_MODEL=${LLM_MODEL:-claude-sonnet-4-6}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - NAVIPROBE_API_TOKEN=${NAVIPROBE_API_TOKEN:-}
+      - NAVIPROBE_ALLOWED_ROOTS=/repos:/config:/data:/tmp
+      - NAVIPROBE_CORS_ORIGINS=${NAVIPROBE_CORS_ORIGINS:-}
+      - NAVIPROBE_LOG_DIR=/data/logs
+      - MEMORY_ENABLED=${MEMORY_ENABLED:-false}
+      - QUEUE_ENABLED=${QUEUE_ENABLED:-false}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - DB_ENABLED=true
+      - DATABASE_URL=sqlite:////data/naviprobe.db
+    # Lets DAST reach apps on the Docker host (built in on Mac/Windows; needed on Linux)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Persist the SQLite database (scans, findings, vector memory)
+      - naviprobe-data:/data
+      # Mount scope files for DAST (read-only)
+      - ./scopes:/config:ro
+      # Mount a local repo to SAST-scan it (optional; override SCAN_REPO_PATH)
+      - ${SCAN_REPO_PATH:-./demo}:/repos:ro
+    networks:
+      - naviprobe-net
+    restart: unless-stopped
+    # Container hardening
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=2g,mode=1777
+      - /home/naviprobe:size=64m,uid=10001,gid=10001,mode=0700
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ── Demo Vulnerable App (testing only) ───────────────────────────
+  demo:
+    build:
+      context: ./demo/vulnerable_app
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        WORKDIR /app
+        COPY requirements.txt .
+        RUN pip install --no-cache-dir -r requirements.txt
+        COPY . .
+        EXPOSE 3001
+        CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "3001"]
+    container_name: naviprobe-demo
+    image: naviprobe-demo:latest
+    # Deliberately vulnerable — never expose beyond loopback.
+    ports:
+      - "127.0.0.1:3001:3001"
+    networks:
+      - naviprobe-net
+    profiles:
+      - demo
+
+volumes:
+  naviprobe-data:
+
+networks:
+  naviprobe-net:
+    driver: bridge

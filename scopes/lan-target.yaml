@@ -1,0 +1,31 @@
+# Scope for scanning an app on ANOTHER machine on the same LAN / WiFi.
+#
+# The target is a real network host, so you use its LAN IP directly — NO
+# host.docker.internal, NO --network host, NO --add-host. Docker's default
+# bridge network reaches the LAN on its own.
+#
+# 1. Find the target machine's LAN IP (on THAT machine):
+#      Linux:   ip addr        Windows: ipconfig       macOS: ifconfig | grep inet
+#    e.g. 192.168.1.42
+# 2. Set it below and target it:
+#      --target http://192.168.1.42:3000
+#
+# Approve EITHER the exact IP (tightest, recommended for a single target)
+# OR the subnet CIDR (only if you must scan several hosts).
+
+approved_hosts:
+  - 192.168.1.42
+  # - 192.168.1.0/24    # subnet form — use only if authorized for multiple hosts
+
+approved_ports:
+  - 3000
+
+approved_protocols:
+  - http
+  - https
+
+# exploitation_level: 1=detect, 2=safe confirm (default), 3=full/aggressive
+exploitation_level: 2
+max_request_rate: 30
+time_budget_seconds: 1800
+allow_destructive_writes: false

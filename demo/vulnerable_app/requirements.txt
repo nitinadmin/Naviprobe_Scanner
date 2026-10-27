@@ -1,0 +1,7 @@
+# Demo app dependencies
+# NOTE: requests 2.25.0 has known vulnerability CVE-2023-32681
+fastapi==0.115.0
+uvicorn==0.30.0
+pydantic==2.9.0
+requests==2.25.0
+PyJWT==2.4.0

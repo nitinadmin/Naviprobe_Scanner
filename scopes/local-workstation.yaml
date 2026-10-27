@@ -1,0 +1,32 @@
+# Scope for scanning an app running on the CUSTOMER WORKSTATION (the Docker host)
+# from inside the NaviProbe container.
+#
+# From inside a container, "localhost" is the CONTAINER, not the host. Target the
+# host as `host.docker.internal` and APPROVE that hostname here (the scope
+# validator checks the host in the target URL).
+#
+# Target:  --target http://host.docker.internal:3000
+# On Linux also pass:  --add-host=host.docker.internal:host-gateway
+#
+# Change the port(s) below to whatever the customer app listens on.
+
+approved_hosts:
+  - host.docker.internal
+  - localhost
+  - 127.0.0.1
+
+approved_ports:
+  - 3000
+  - 8080
+  - 8000
+
+approved_protocols:
+  - http
+  - https
+
+# Safety rails — keep conservative for a customer engagement.
+# exploitation_level: 1=detect, 2=safe confirm (default), 3=full/aggressive
+exploitation_level: 2
+max_request_rate: 30
+time_budget_seconds: 1800
+allow_destructive_writes: false

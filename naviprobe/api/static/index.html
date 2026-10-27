@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NAVIPROBE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:#0f172a; --navy2:#1e293b; --navy3:#334155;
+  --graph:#475569; --graph2:#64748b; --graph3:#94a3b8;
+  --light:#f8fafc; --light2:#f1f5f9; --light3:#e2e8f0;
+  --white:#ffffff;
+  --blue:#2563eb; --blue2:#3b82f6; --bluebg:#eff6ff; --bluebdr:#bfdbfe;
+  --teal:#0d9488; --teal2:#14b8a6; --tealbg:#f0fdfa; --tealbdr:#99f6e4;
+  --accent:#6366f1; --accent2:#818cf8; --accentbg:#eef2ff;
+  --crit:#9f1239; --critbg:#fff1f2; --critbdr:#fecdd3;
+  --high:#9a3412; --highbg:#fff7ed; --highbdr:#fed7aa;
+  --med:#854d0e; --medbg:#fffbeb; --medbdr:#fde68a;
+  --low:#1e40af; --lowbg:#eff6ff; --lowbdr:#bfdbfe;
+  --inf:#475569; --infbg:#f1f5f9; --infbdr:#cbd5e1;
+  --ok:#0d9488; --okbg:#f0fdfa;
+  --fl:#be123c; --flbg:#fff1f2;
+  --sans:'Inter',-apple-system,system-ui,sans-serif;
+  --mono:'JetBrains Mono','Fira Code',monospace;
+  --r:8px; --rl:10px;
+  --shadow:0 1px 3px rgba(15,23,42,.06),0 1px 2px rgba(15,23,42,.04);
+  --shadow2:0 4px 12px rgba(15,23,42,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--sans);background:var(--light);color:var(--navy);line-height:1.5;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-track{background:transparent} ::-webkit-scrollbar-thumb{background:var(--light3);border-radius:3px}
+
+/* Dark header zone */
+.hdr{display:flex;align-items:center;justify-content:space-between;height:54px;padding:0 28px;background:var(--navy);color:#fff}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-m{width:28px;height:28px;border-radius:6px;background:var(--blue);display:grid;place-items:center;font-weight:600;font-size:13px;color:#fff}
+.logo-n{font-size:14px;font-weight:600;letter-spacing:2.5px;text-transform:uppercase;color:#fff}
+.logo-v{font-size:11px;color:var(--graph2);margin-left:2px;font-weight:400;letter-spacing:0}
+.hdr-r{display:flex;align-items:center;gap:16px}
+.hdr-s{font-size:11px;color:var(--graph3);display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%}
+.dot-ok{background:var(--teal2)}
+.dot-run{background:var(--blue2);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.btn-new{padding:7px 16px;border-radius:6px;border:none;background:var(--blue);color:#fff;font-size:12px;font-weight:500;font-family:var(--sans);cursor:pointer;transition:background .12s;display:flex;align-items:center;gap:5px}
+.btn-new:hover{background:var(--blue2)}
+
+/* Dark nav zone */
+.nav{display:flex;gap:0;padding:0 28px;background:var(--navy2);border-bottom:1px solid rgba(51,65,85,.5)}
+.nt{padding:11px 18px;font-size:13px;font-weight:500;color:var(--graph3);cursor:pointer;border:none;background:none;font-family:var(--sans);position:relative;transition:color .12s}
+.nt:hover{color:#fff}
+.nt.on{color:#fff}
+.nt.on::after{content:'';position:absolute;bottom:0;left:10px;right:10px;height:2px;background:var(--blue);border-radius:1px 1px 0 0}
+.nb{font-size:10px;font-weight:600;padding:1px 7px;border-radius:8px;margin-left:5px}
+.nb-a{background:rgba(37,99,235,.2);color:var(--blue2)}
+.nb-w{background:rgba(159,18,57,.25);color:#fda4af}
+.nb-l{background:rgba(13,148,136,.25);color:var(--teal2)}
+
+/* Light main content */
+.mn{padding:24px 28px;max-width:1360px;margin:0 auto}
+
+/* Stat cards - light with accent borders */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:24px}
+.st{background:var(--white);border:1px solid var(--light3);border-radius:var(--rl);padding:16px 18px;box-shadow:var(--shadow)}
+.st-v{font-size:28px;font-weight:600;letter-spacing:-.5px;line-height:1.1}
+.st-l{font-size:11px;color:var(--graph2);margin-top:5px;text-transform:uppercase;letter-spacing:.5px;font-weight:500}
+
+/* Severity bar */
+.sbar{display:flex;height:4px;border-radius:2px;overflow:hidden;margin-bottom:24px;background:var(--light3)}
+.sbar span{transition:width .3s}
+
+/* Table - clean white */
+.tw{background:var(--white);border:1px solid var(--light3);border-radius:var(--rl);overflow:hidden;box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 16px;color:var(--graph2);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--light3);background:var(--light)}
+td{padding:10px 16px;border-bottom:1px solid var(--light2);vertical-align:middle;color:var(--navy2)}
+tr:last-child td{border-bottom:none}
+tbody tr{cursor:pointer;transition:background .08s}
+tbody tr:hover td{background:var(--light)}
+
+/* Severity badges - muted, not alarming */
+.sv{padding:2px 9px;border-radius:5px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap;border:1px solid}
+.sv.critical{background:var(--critbg);color:var(--crit);border-color:var(--critbdr)}
+.sv.high{background:var(--highbg);color:var(--high);border-color:var(--highbdr)}
+.sv.medium{background:var(--medbg);color:var(--med);border-color:var(--medbdr)}
+.sv.low{background:var(--lowbg);color:var(--low);border-color:var(--lowbdr)}
+.sv.info{background:var(--infbg);color:var(--inf);border-color:var(--infbdr)}
+.src{padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.src.sast{background:var(--bluebg);color:var(--blue)}
+.src.dast{background:var(--highbg);color:var(--high)}
+.src.pipeline{background:var(--accentbg);color:var(--accent)}
+.stt{padding:2px 9px;border-radius:5px;font-size:10px;font-weight:500;border:1px solid}
+.stt.queued{background:var(--infbg);color:var(--inf);border-color:var(--infbdr)}
+.stt.running{background:var(--bluebg);color:var(--blue);border-color:var(--bluebdr)}
+.stt.completed{background:var(--tealbg);color:var(--teal);border-color:var(--tealbdr)}
+.stt.failed{background:var(--flbg);color:var(--fl);border-color:var(--critbdr)}
+.ctag{font-size:11px;font-weight:600;color:var(--teal)}
+.vtag{padding:2px 8px;border-radius:5px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap;border:1px solid}
+.vtag.validated{background:var(--tealbg);color:var(--teal);border-color:var(--tealbdr)}
+.vtag.rejected{background:var(--flbg);color:var(--fl);border-color:var(--critbdr)}
+.vtag.needs_runtime_proof{background:var(--bluebg);color:var(--blue);border-color:var(--bluebdr)}
+.vtag.inconclusive,.vtag.unvalidated{background:var(--light);color:var(--graph3);border-color:var(--light3)}
+
+/* Filter buttons */
+.fl{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.fb{padding:5px 13px;border-radius:6px;border:1px solid var(--light3);background:var(--white);color:var(--graph2);cursor:pointer;font-size:11px;font-family:var(--sans);font-weight:500;transition:all .1s}
+.fb:hover{border-color:var(--graph3);color:var(--navy)}
+.fb.on{border-color:var(--blue);color:var(--blue);background:var(--bluebg)}
+
+/* Activity feed - dark card (terminal authority) */
+.feed{background:var(--navy);border-radius:var(--rl);overflow:hidden;box-shadow:var(--shadow2)}
+.feed-h{padding:10px 16px;border-bottom:1px solid var(--navy2);font-size:12px;font-weight:500;color:var(--graph3)}
+.feed-ls{max-height:480px;overflow-y:auto;font-family:var(--mono);font-size:11px}
+.fi{display:flex;gap:8px;padding:5px 16px;border-bottom:1px solid rgba(30,41,59,.8);align-items:flex-start;line-height:1.5}
+.fi:last-child{border-bottom:none}
+.ft{color:var(--graph);min-width:66px;flex-shrink:0;font-size:10px}
+.fa{color:var(--blue2);min-width:92px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm{color:var(--graph3);word-break:break-word}
+.fm.thought{color:#e2e8f0} .fm.finding{color:#fda4af;font-weight:500} .fm.tool{color:var(--teal2)} .fm.done{color:var(--teal2)} .fm.validation{color:#7dd3fc;font-weight:500}
+.feed-e{padding:32px;text-align:center;color:var(--graph);font-size:13px;font-family:var(--sans)}
+
+/* Modal - light, clean */
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.4);backdrop-filter:blur(4px);display:flex;justify-content:center;align-items:flex-start;padding:48px 20px;z-index:200;overflow-y:auto}
+.md{background:var(--white);border:1px solid var(--light3);border-radius:12px;width:100%;max-width:700px;box-shadow:0 20px 40px rgba(15,23,42,.15);animation:su .18s ease-out}
+@keyframes su{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.md-h{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--light3)}
+.md-t{font-size:16px;font-weight:600;color:var(--navy)}
+.md-x{background:none;border:none;color:var(--graph3);font-size:20px;cursor:pointer;padding:2px 6px;border-radius:4px;line-height:1}
+.md-x:hover{color:var(--navy);background:var(--light)}
+.md-b{padding:22px}
+.md-b.dtl{max-height:70vh;overflow-y:auto}
+
+/* Form elements */
+.fg{margin-bottom:14px}
+.fl2{display:block;font-size:11px;font-weight:500;color:var(--graph2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+.fi2{width:100%;background:var(--light);border:1px solid var(--light3);border-radius:7px;padding:9px 12px;color:var(--navy);font-family:var(--mono);font-size:12px;outline:none;transition:border .12s}
+.fi2:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)} .fi2::placeholder{color:var(--graph3)}
+select.fi2{font-family:var(--sans);cursor:pointer;appearance:auto}
+textarea.fi2{font-family:var(--mono);line-height:1.5;resize:vertical}
+.fr{display:flex;gap:10px} .fr .fg{flex:1}
+.mb{display:flex;gap:8px;margin-bottom:18px}
+.mbn{flex:1;padding:14px;border-radius:8px;border:1.5px solid var(--light3);background:var(--white);color:var(--graph);cursor:pointer;font-family:var(--sans);font-size:13px;font-weight:500;transition:all .12s;text-align:center}
+.mbn:hover{border-color:var(--graph3);color:var(--navy)}
+.mbn.on{border-color:var(--blue);background:var(--bluebg);color:var(--blue)}
+.mbn small{font-size:10px;color:var(--graph3);display:block;margin-top:3px;font-weight:400}
+.mbn.on small{color:var(--blue)}
+.sub{width:100%;padding:10px;border-radius:8px;border:none;background:var(--blue);color:#fff;font-size:13px;font-weight:600;font-family:var(--sans);cursor:pointer;transition:background .12s;margin-top:8px}
+.sub:hover{background:var(--blue2)} .sub:disabled{opacity:.35;cursor:not-allowed}
+.fal{margin-top:10px;padding:9px 14px;border-radius:7px;font-size:12px;border:1px solid}
+.fal.ok{background:var(--tealbg);color:var(--teal);border-color:var(--tealbdr)}
+.fal.err{background:var(--critbg);color:var(--crit);border-color:var(--critbdr)}
+
+/* Finding detail */
+.dh{margin-bottom:18px}
+.dsr{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.dtt{font-size:19px;font-weight:600;color:var(--navy);margin-bottom:3px}
+.dm{font-size:12px;color:var(--graph2);display:flex;flex-wrap:wrap;gap:6px}
+.dm code{color:var(--blue);background:var(--bluebg);padding:2px 6px;border-radius:4px;font-family:var(--mono);font-size:11px}
+.ds{margin-bottom:16px}
+.ds-t{font-size:10px;font-weight:600;color:var(--graph2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.ds p{font-size:13px;color:var(--graph);line-height:1.7}
+/* Code blocks stay dark for authority/readability */
+.cblk{background:var(--navy);color:#e2e8f0;border-radius:var(--r);padding:14px 16px;font-family:var(--mono);font-size:11px;line-height:1.7;white-space:pre-wrap;word-break:break-all;overflow-x:auto}
+.cpb{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:5px 12px;border-radius:5px;border:1px solid var(--light3);background:var(--white);color:var(--graph2);font-size:11px;font-family:var(--sans);cursor:pointer}
+.cpb:hover{border-color:var(--blue);color:var(--blue)}
+/* Reasoning block - indigo left accent */
+.rblk{background:var(--accentbg);border-left:3px solid var(--accent);border-radius:0 var(--r) var(--r) 0;padding:14px 16px;font-size:12px;line-height:1.7;color:var(--graph);font-style:italic;white-space:pre-wrap}
+
+/* Scan expand row */
+.exp{background:var(--light)}
+.exp td{padding:0!important}
+.exp-in{padding:16px}
+.exp-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.exp-s{background:var(--white);border:1px solid var(--light3);border-radius:var(--r);padding:14px}
+.exp-s h4{font-size:10px;font-weight:600;color:var(--graph2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+/* Agent log inside expand stays dark */
+.exp-log{max-height:180px;overflow-y:auto;font-family:var(--mono);font-size:10px;color:var(--graph3);line-height:1.6;background:var(--navy);border-radius:6px;padding:10px 12px}
+.ug{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px}
+.ui{display:flex;justify-content:space-between;padding:3px 0}
+.uv{font-weight:500;color:var(--navy);font-family:var(--mono)}
+
+.empty{text-align:center;padding:48px 20px;color:var(--graph2);font-size:14px}
+.sec-t{font-size:14px;font-weight:500;color:var(--navy);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+
+/* Correlation pair cards */
+.cpair{background:var(--white);border:1px solid var(--light3);border-radius:var(--rl);margin-bottom:10px;overflow:hidden;box-shadow:var(--shadow);cursor:pointer;transition:border-color .12s}
+.cpair:hover{border-color:var(--blue)}
+.cpair-h{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--light);border-bottom:1px solid var(--light2);font-size:12px}
+.cpair-st{font-size:10px;font-weight:600;padding:2px 8px;border-radius:4px}
+.cpair-st.confirmed{background:var(--tealbg);color:var(--teal);border:1px solid var(--tealbdr)}
+.cpair-st.likely{background:var(--bluebg);color:var(--blue);border:1px solid var(--bluebdr)}
+.cpair-b{display:grid;grid-template-columns:1fr auto 1fr;gap:0;padding:0}
+.cpair-side{padding:12px 14px}
+.cpair-side-h{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px}
+.cpair-side-h.sast{color:var(--blue)}
+.cpair-side-h.dast{color:var(--high)}
+.cpair-title{font-size:13px;font-weight:500;margin-bottom:3px;color:var(--navy)}
+.cpair-meta{font-size:11px;color:var(--graph2);font-family:var(--mono)}
+.cpair-arrow{display:flex;align-items:center;justify-content:center;padding:0 8px;color:var(--teal);font-size:18px;font-weight:500}
+.cpair-arrow svg{width:28px;height:28px}
+.corr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.corr-stat{background:var(--white);border:1px solid var(--light3);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow)}
+.corr-stat-v{font-size:24px;font-weight:600;line-height:1.1}
+.corr-stat-l{font-size:11px;color:var(--graph2);margin-top:4px;text-transform:uppercase;letter-spacing:.4px}
+.unconf{background:var(--white);border:1px solid var(--light3);border-radius:var(--rl);overflow:hidden;box-shadow:var(--shadow)}
+.unconf-h{padding:10px 14px;background:var(--light);border-bottom:1px solid var(--light2);font-size:13px;font-weight:500;color:var(--navy)}
+.unconf-i{padding:8px 14px;border-bottom:1px solid var(--light2);font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:background .08s}
+.unconf-i:hover{background:var(--light)}
+.unconf-i:last-child{border-bottom:none}
+
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.exp-g{grid-template-columns:1fr}}
+@media(max-width:600px){.stats{grid-template-columns:1fr}.fr,.mb{flex-direction:column}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useEffect,useCallback,useRef}=React;
+const A='';
+
+// ── API auth ────────────────────────────────────────────────────────────────
+// Every /api/* call (except /api/health) requires the access token that the
+// server printed at startup (or NAVIPROBE_API_TOKEN). It is kept in
+// sessionStorage for this tab only and attached to every same-origin fetch.
+// On 401 the app drops back to the Login screen (no browser prompts).
+const TOKEN_KEY='naviprobe_api_token';
+function getToken(){return sessionStorage.getItem(TOKEN_KEY)||'';}
+function setToken(t){sessionStorage.setItem(TOKEN_KEY,t);}
+function clearToken(){sessionStorage.removeItem(TOKEN_KEY);}
+const authListeners=new Set();
+function onAuthLost(fn){authListeners.add(fn);return()=>authListeners.delete(fn);}
+const _rawFetch=window.fetch.bind(window);
+window.fetch=async function(url,opts){
+  const o=Object.assign({},opts||{});
+  const isApi=typeof url==='string'&&url.startsWith('/api/')&&url!=='/api/health';
+  if(isApi){
+    o.headers=Object.assign({},o.headers||{},{'Authorization':'Bearer '+getToken()});
+  }
+  const r=await _rawFetch(url,o);
+  if(isApi&&r.status===401){clearToken();authListeners.forEach(fn=>fn());}
+  return r;
+};
+
+// Verify a token against a cheap authenticated endpoint.
+async function verifyToken(t){
+  const r=await _rawFetch(`${A}/api/config/llm`,{headers:{'Authorization':'Bearer '+t}});
+  return r.status===200;
+}
+
+function Login({onDone,reason}){
+  const[tok,setTok]=useState('');
+  const[busy,setBusy]=useState(false);
+  const[err,setErr]=useState(reason||'');
+  const submit=async()=>{
+    const t=tok.trim();if(!t)return;
+    setBusy(true);setErr('');
+    try{
+      if(await verifyToken(t)){setToken(t);onDone();}
+      else setErr('That token was rejected. Check NAVIPROBE_API_TOKEN or the server log.');
+    }catch(e){setErr('Could not reach the server. Is `naviprobe api` running?');}
+    setBusy(false);
+  };
+  return(
+    <div>
+      <header className="hdr">
+        <div className="logo"><div className="logo-m">V</div><span className="logo-n">NaviProbe</span><span className="logo-v">v0.1</span></div>
+      </header>
+      <div style={{display:'flex',justifyContent:'center',padding:'64px 20px'}}>
+        <div className="md" style={{maxWidth:460}}>
+          <div className="md-h"><div className="md-t">Sign in</div></div>
+          <div className="md-b">
+            <p style={{fontSize:13,color:'var(--graph)',marginBottom:16}}>
+              This dashboard is protected by an access token. Paste it below to continue.
+            </p>
+            <div className="fg"><label className="fl2">Access token</label>
+              <input className="fi2" type="password" value={tok} autoFocus autoComplete="off"
+                onChange={e=>setTok(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')submit();}}
+                placeholder="NAVIPROBE_API_TOKEN"/>
+            </div>
+            <button className="sub" onClick={submit} disabled={busy||!tok.trim()}>{busy?'Checking...':'Connect'}</button>
+            {err&&<div className="fal err" style={{marginTop:12}}>{err}</div>}
+            <details style={{marginTop:18,fontSize:12,color:'var(--graph2)'}}>
+              <summary style={{cursor:'pointer',color:'var(--graph)'}}>Where do I find the token?</summary>
+              <div style={{marginTop:8,lineHeight:1.7}}>
+                It is whatever <code>NAVIPROBE_API_TOKEN</code> was set to when the server started
+                (in <code>.env</code> or <code>docker run -e</code>).<br/>
+                If it was left blank, the server generated one and printed it as
+                <code> API token: ...</code> — see the terminal, or run <code>docker logs naviprobe</code>.
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Root(){
+  const[authed,setAuthed]=useState(!!getToken());
+  const[reason,setReason]=useState('');
+  useEffect(()=>onAuthLost(()=>{setReason('Your session token is no longer valid (the server may have restarted with a new one).');setAuthed(false);}),[]);
+  if(!authed)return <Login reason={reason} onDone={()=>{setReason('');setAuthed(true);}}/>;
+  return <App onSignOut={()=>{clearToken();setReason('');setAuthed(false);}}/>;
+}
+
+function App({onSignOut}){
+  const[tab,setTab]=useState('overview');
+  const[stats,setStats]=useState({});
+  const[scans,setScans]=useState([]);
+  const[findings,setFindings]=useState([]);
+  const[showNew,setShowNew]=useState(false);
+  const[detailF,setDetailF]=useState(null);
+  const[expScan,setExpScan]=useState(null);
+  const[expData,setExpData]=useState(null);
+  const[sevF,setSevF]=useState('');
+  const[srcF,setSrcF]=useState('');
+  const[liveEvts,setLiveEvts]=useState([]);
+  const[activeId,setActiveId]=useState(null);
+  const[llm,setLlm]=useState(null);
+  const[showKey,setShowKey]=useState(false);
+  const cur=useRef(0);
+
+  const loadLlm=useCallback(()=>{
+    fetch(`${A}/api/config/llm`).then(r=>r.json()).then(setLlm).catch(()=>{});
+  },[]);
+  useEffect(()=>{loadLlm()},[loadLlm]);
+
+  const load=useCallback(async()=>{
+    try{
+      const[s1,s2,s3]=await Promise.all([
+        fetch(`${A}/api/stats`).then(r=>r.json()),
+        fetch(`${A}/api/scans`).then(r=>r.json()),
+        fetch(`${A}/api/findings`).then(r=>r.json()),
+      ]);
+      setStats(s1);setScans(s2.scans||[]);setFindings(s3.findings||[]);
+      const run=s2.scans?.find(s=>s.status==='running');
+      if(run&&run.id!==activeId){setActiveId(run.id);cur.current=0;setLiveEvts([]);}
+      else if(!run&&activeId)setActiveId(null);
+    }catch(e){console.error(e)}
+  },[activeId]);
+
+  useEffect(()=>{load();const t=setInterval(load,3000);return()=>clearInterval(t)},[load]);
+
+  useEffect(()=>{
+    if(!activeId)return;
+    const poll=async()=>{
+      try{
+        const r=await fetch(`${A}/api/scans/${activeId}/events?since=${cur.current}`);
+        const d=await r.json();
+        if(d.events?.length){setLiveEvts(p=>[...p,...d.events]);cur.current=d.cursor;}
+        if(d.scan_status!=='running'&&d.scan_status!=='queued'){setActiveId(null);load();}
+      }catch(e){}
+    };
+    poll();const t=setInterval(poll,1500);return()=>clearInterval(t);
+  },[activeId]);
+
+  const expand=async(id)=>{
+    if(expScan===id){setExpScan(null);setExpData(null);return;}
+    try{const d=await fetch(`${A}/api/scans/${id}`).then(r=>r.json());setExpScan(id);setExpData(d);}catch(e){}
+  };
+
+  const filt=findings.filter(f=>{
+    if(sevF&&f.severity!==sevF)return false;
+    if(srcF&&f.source!==srcF)return false;
+    return true;
+  });
+  const sT=Object.values(stats.by_severity||{}).reduce((a,b)=>a+b,0)||1;
+
+  return(
+    <div>
+      <header className="hdr">
+        <div className="logo"><div className="logo-m">V</div><span className="logo-n">NaviProbe</span><span className="logo-v">v0.1</span></div>
+        <div className="hdr-r">
+          {activeId&&<span className="hdr-s"><span className="dot dot-run"></span>Scan running</span>}
+          <button className="hdr-s" onClick={onSignOut} style={{cursor:'pointer',border:'none',background:'none',font:'inherit'}} title="Forget the access token in this tab">Sign out</button>
+          <button className="hdr-s" onClick={()=>setShowKey(true)} style={{cursor:'pointer',border:'none',background:'none',font:'inherit'}} title="Configure the LLM API key">
+            <span className={`dot ${llm?.key_configured?'dot-ok':'dot-run'}`}></span>
+            {llm?(llm.key_configured?`Key set · ${llm.provider}`:'No API key'):'API key'}
+          </button>
+          <button className="btn-new" onClick={()=>setShowNew(true)}>+ New scan</button>
+        </div>
+      </header>
+      {llm&&!llm.key_configured&&(
+        <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:10,padding:'9px 14px',background:'var(--bluebg,#eef4ff)',borderBottom:'1px solid var(--bluebdr,#cdddff)',fontSize:13,color:'var(--blue,#2563eb)'}}>
+          <span className="dot dot-run"></span>
+          No LLM API key configured — scans will fail until you add one.
+          <button className="btn-new" style={{padding:'4px 12px',fontSize:12}} onClick={()=>setShowKey(true)}>Add API key</button>
+        </div>
+      )}
+      <nav className="nav">
+        {['overview','scans','findings','correlations','activity'].map(t=>(
+          <button key={t} className={`nt ${tab===t?'on':''}`} onClick={()=>setTab(t)}>
+            {t.charAt(0).toUpperCase()+t.slice(1)}
+            {t==='findings'&&(stats.total_findings||0)>0&&<span className={`nb ${(stats.by_severity?.critical||0)>0?'nb-w':'nb-a'}`}>{stats.total_findings}</span>}
+            {t==='correlations'&&(stats.confirmed_findings||0)>0&&<span className="nb nb-l">{stats.confirmed_findings}</span>}
+            {t==='activity'&&activeId&&<span className="nb nb-l">live</span>}
+          </button>
+        ))}
+      </nav>
+      <div className="mn">
+        {tab==='overview'&&<Overview stats={stats} scans={scans} findings={findings} sT={sT} activeId={activeId} evts={liveEvts} setTab={setTab} onF={setDetailF}/>}
+        {tab==='scans'&&<Scans scans={scans} expScan={expScan} expData={expData} onExp={expand}/>}
+        {tab==='findings'&&<Findings findings={filt} sevF={sevF} setSevF={setSevF} srcF={srcF} setSrcF={setSrcF} onSel={setDetailF}/>}
+        {tab==='correlations'&&<Correlations onF={setDetailF}/>}
+        {tab==='activity'&&<Activity evts={liveEvts} activeId={activeId} scans={scans}/>}
+      </div>
+      {showNew&&<NewScan onClose={()=>setShowNew(false)} onDone={()=>{setShowNew(false);setTab('activity');load()}}/>}
+      {showKey&&<LlmModal cfg={llm} onClose={()=>setShowKey(false)} onSaved={()=>{loadLlm();setShowKey(false);}}/>}
+      {detailF&&<Detail f={detailF} onClose={()=>setDetailF(null)}/>}
+    </div>
+  );
+}
+
+function Overview({stats,scans,findings,sT,activeId,evts,setTab,onF}){
+  const recent=findings.slice(0,6);
+  const anyV=recent.some(f=>f.validation_status&&f.validation_status!=='unvalidated');
+  return(<>
+    <div className="stats">
+      <div className="st"><div className="st-v" style={{color:'var(--blue)'}}>{stats.total_scans||0}</div><div className="st-l">Total scans</div></div>
+      <div className="st"><div className="st-v">{stats.total_findings||0}</div><div className="st-l">Total findings</div></div>
+      <div className="st"><div className="st-v" style={{color:'var(--high)'}}>{(stats.by_severity?.critical||0)+(stats.by_severity?.high||0)}</div><div className="st-l">Critical + high</div></div>
+      <div className="st"><div className="st-v" style={{color:'var(--teal)'}}>{stats.confirmed_findings||0}</div><div className="st-l">Confirmed</div></div>
+      <div className="st"><div className="st-v" style={{color:'var(--accent)'}}>{stats.running_scans||0}</div><div className="st-l">Running</div></div>
+    </div>
+    {(()=>{const bv=stats.by_validation||{};const ran=(bv.validated||0)+(bv.rejected||0)+(bv.needs_runtime_proof||0)+(bv.inconclusive||0)>0;return ran?
+      <div className="stats" style={{marginTop:10}}>
+        <div className="st"><div className="st-v" style={{color:'var(--teal)'}}>{bv.validated||0}</div><div className="st-l">Validated</div></div>
+        <div className="st"><div className="st-v" style={{color:'var(--fl)'}}>{bv.rejected||0}</div><div className="st-l">Low-confidence (rejected)</div></div>
+        <div className="st"><div className="st-v" style={{color:'var(--blue)'}}>{bv.needs_runtime_proof||0}</div><div className="st-l">Needs runtime proof</div></div>
+        <div className="st"><div className="st-v" style={{color:'var(--graph3)'}}>{bv.unvalidated||0}</div><div className="st-l">Skipped</div></div>
+      </div>:null})()}
+    <div className="sbar">
+      <span style={{width:`${((stats.by_severity?.critical||0)/sT)*100}%`,background:'var(--crit)'}}/>
+      <span style={{width:`${((stats.by_severity?.high||0)/sT)*100}%`,background:'var(--high)'}}/>
+      <span style={{width:`${((stats.by_severity?.medium||0)/sT)*100}%`,background:'var(--med)'}}/>
+      <span style={{width:`${((stats.by_severity?.low||0)/sT)*100}%`,background:'var(--blue)'}}/>
+      <span style={{width:`${((stats.by_severity?.info||0)/sT)*100}%`,background:'var(--inf)'}}/>
+    </div>
+    {activeId&&evts.length>0&&<div style={{marginBottom:24}}>
+      <div className="sec-t"><span>Live activity</span><button className="fb on" onClick={()=>setTab('activity')}>View all</button></div>
+      <Feed evts={evts.slice(-10)} compact/>
+    </div>}
+    {recent.length>0&&<div>
+      <div className="sec-t"><span>Recent findings</span><button className="fb" onClick={()=>setTab('findings')}>View all</button></div>
+      <div className="tw"><table>
+        <thead><tr><th>Severity</th><th>Title</th><th>Source</th><th>Location</th><th>Status</th></tr></thead>
+        <tbody>{recent.map(f=><tr key={f.id} onClick={()=>onF(f)}>
+          <td><span className={`sv ${f.severity}`}>{f.severity}</span></td>
+          <td style={{fontWeight:500,maxWidth:280,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.title}</td>
+          <td><span className={`src ${f.source}`}>{f.source}</span></td>
+          <td style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--graph2)',maxWidth:160,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.endpoint||f.file_path||'\u2014'}</td>
+          <td>{f.correlation_status==='confirmed'?<span className="ctag">Confirmed</span>:<span style={{fontSize:11,color:'var(--graph3)'}}>{f.correlation_status||'\u2014'}</span>}{' '}<Vtag f={f} showU={anyV}/></td>
+        </tr>)}</tbody>
+      </table></div>
+    </div>}
+    {!recent.length&&!activeId&&<div className="empty">No data yet. Start a scan to see results.</div>}
+  </>);
+}
+
+function Scans({scans,expScan,expData,onExp}){
+  if(!scans.length)return<div className="empty">No scans yet.</div>;
+  return<div className="tw"><table>
+    <thead><tr><th>ID</th><th>Type</th><th>Target</th><th>Status</th><th>Findings</th><th>Started</th></tr></thead>
+    <tbody>{scans.map(s=><React.Fragment key={s.id}>
+      <tr onClick={()=>onExp(s.id)}>
+        <td style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--graph2)'}}>{s.id}</td>
+        <td><span className={`src ${s.scan_type}`}>{s.scan_type}</span></td>
+        <td style={{color:'var(--graph2)',fontSize:12,maxWidth:220,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{s.repo_path||s.target_url||'\u2014'}</td>
+        <td><span className={`stt ${s.status}`}>{s.status}</span></td>
+        <td style={{fontWeight:500,fontFamily:'var(--mono)',fontSize:12}}>{s.finding_count||0}</td>
+        <td style={{color:'var(--graph3)',fontSize:11}}>{new Date(s.created_at).toLocaleString()}</td>
+      </tr>
+      {expScan===s.id&&expData&&<tr className="exp"><td colSpan={6}><div className="exp-in">
+        {s.error&&<div className="fal err" style={{marginBottom:10}}>{s.error}</div>}
+        <div className="exp-g">
+          <div className="exp-s"><h4>Agent log</h4><div className="exp-log">
+            {(expData.agent_log||[]).length?expData.agent_log.map((l,i)=><div key={i} style={{color:'#94a3b8'}}>{l}</div>):<span>No entries.</span>}
+          </div></div>
+          <div className="exp-s"><h4>Usage</h4>
+            {expData.usage?.total_tokens?<div className="ug">
+              <div className="ui"><span style={{color:'var(--graph2)'}}>Tokens</span><span className="uv">{(expData.usage.total_tokens||0).toLocaleString()}</span></div>
+              <div className="ui"><span style={{color:'var(--graph2)'}}>LLM calls</span><span className="uv">{expData.usage.total_llm_calls||0}</span></div>
+              <div className="ui"><span style={{color:'var(--graph2)'}}>Cost</span><span className="uv">${(expData.usage.estimated_cost_usd||0).toFixed(4)}</span></div>
+              <div className="ui"><span style={{color:'var(--graph2)'}}>Findings</span><span className="uv">{expData.finding_count||0}</span></div>
+            </div>:<span style={{fontSize:12,color:'var(--graph3)'}}>Scan in progress...</span>}
+          </div>
+        </div>
+      </div></td></tr>}
+    </React.Fragment>)}</tbody>
+  </table></div>;
+}
+
+function Findings({findings,sevF,setSevF,srcF,setSrcF,onSel}){
+  const anyV=findings.some(f=>f.validation_status&&f.validation_status!=='unvalidated');
+  return<>
+    <div className="fl">
+      <button className={`fb ${!sevF?'on':''}`} onClick={()=>setSevF('')}>All</button>
+      {['critical','high','medium','low','info'].map(s=><button key={s} className={`fb ${sevF===s?'on':''}`} onClick={()=>setSevF(sevF===s?'':s)}>{s}</button>)}
+      <span style={{borderLeft:'1px solid var(--light3)',margin:'0 4px'}}/>
+      <button className={`fb ${srcF==='sast'?'on':''}`} onClick={()=>setSrcF(srcF==='sast'?'':'sast')}>SAST</button>
+      <button className={`fb ${srcF==='dast'?'on':''}`} onClick={()=>setSrcF(srcF==='dast'?'':'dast')}>DAST</button>
+    </div>
+    {!findings.length?<div className="empty">No findings match.</div>:
+    <div className="tw"><table>
+      <thead><tr><th>Severity</th><th>Title</th><th>Source</th><th>Location</th><th>Agent</th><th>Status</th></tr></thead>
+      <tbody>{findings.map(f=><tr key={f.id} onClick={()=>onSel(f)}>
+        <td><span className={`sv ${f.severity}`}>{f.severity}</span></td>
+        <td style={{fontWeight:500,maxWidth:300,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.title}</td>
+        <td><span className={`src ${f.source}`}>{f.source}</span></td>
+        <td style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--graph2)',maxWidth:180,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.endpoint||f.file_path||'\u2014'}</td>
+        <td style={{fontSize:11,color:'var(--graph3)'}}>{f.agent_run_id||f.agent_name}</td>
+        <td>{f.correlation_status==='confirmed'?<span className="ctag">Confirmed</span>:<span style={{fontSize:11,color:'var(--graph3)'}}>{f.correlation_status||'\u2014'}</span>}{' '}<Vtag f={f} showU={anyV}/></td>
+      </tr>)}</tbody>
+    </table></div>}
+  </>;
+}
+
+function Activity({evts,activeId,scans}){
+  const done=scans.filter(s=>s.status==='completed'&&s.agent_log?.length>0);
+  return<>
+    {activeId&&<div style={{marginBottom:24}}>
+      <div style={{display:'flex',alignItems:'center',gap:7,marginBottom:10}}>
+        <span className="dot dot-run"/>
+        <span style={{fontSize:14,fontWeight:500}}>Live scan: {activeId}</span>
+        <span style={{fontSize:11,color:'var(--graph3)'}}>{evts.length} events</span>
+      </div>
+      <Feed evts={evts}/>
+    </div>}
+    {!activeId&&!done.length&&<div className="empty">No activity yet. Start a scan to see live agent actions.</div>}
+    {!activeId&&done.length>0&&<div>
+      <div style={{fontSize:14,fontWeight:500,marginBottom:10}}>Recent scan logs</div>
+      {done.slice(0,3).map(s=><div key={s.id} style={{marginBottom:16}}>
+        <div style={{fontSize:11,color:'var(--graph2)',marginBottom:6}}>{s.scan_type.toUpperCase()} scan {s.id} \u2014 {s.finding_count} findings</div>
+        <div className="feed"><div className="feed-ls" style={{maxHeight:160}}>
+          {s.agent_log.map((m,i)=><div className="fi" key={i}><span className="fm">{m}</span></div>)}
+        </div></div>
+      </div>)}
+    </div>}
+  </>;
+}
+
+function Correlations({onF}){
+  const[data,setData]=useState(null);
+  useEffect(()=>{
+    fetch(`${A}/api/correlations`).then(r=>r.json()).then(setData).catch(()=>{});
+    const t=setInterval(()=>fetch(`${A}/api/correlations`).then(r=>r.json()).then(setData).catch(()=>{}),5000);
+    return()=>clearInterval(t);
+  },[]);
+  if(!data)return<div className="empty">Loading correlations...</div>;
+  if(!data.total_pairs&&!data.total_unconfirmed&&!data.total_independent)return<div className="empty">No findings to correlate yet. Run a pipeline scan (SAST then DAST) to see SAST-DAST correlations.</div>;
+  const arrow=<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="4" y1="14" x2="22" y2="14"/><polyline points="16,8 22,14 16,20"/></svg>;
+  return<>
+    <div className="corr-stats">
+      <div className="corr-stat"><div className="corr-stat-v" style={{color:'var(--teal)'}}>{data.total_pairs}</div><div className="corr-stat-l">Confirmed pairs</div></div>
+      <div className="corr-stat"><div className="corr-stat-v" style={{color:'var(--high)'}}>{data.total_unconfirmed}</div><div className="corr-stat-l">SAST only (unconfirmed)</div></div>
+      <div className="corr-stat"><div className="corr-stat-v" style={{color:'var(--blue)'}}>{data.total_independent}</div><div className="corr-stat-l">DAST only (no code trace)</div></div>
+    </div>
+    {data.pairs.length>0&&<>
+      <div style={{fontSize:13,fontWeight:500,marginBottom:10}}>SAST findings confirmed by DAST</div>
+      {data.pairs.map((p,i)=><div className="cpair" key={i}>
+        <div className="cpair-h">
+          <span className={`sv ${p.severity}`}>{p.severity}</span>
+          <span className={`cpair-st ${p.status}`}>{p.status}</span>
+          <span style={{color:'var(--graph3)',fontSize:11,marginLeft:'auto'}}>{p.sast.endpoint||p.dast.endpoint}</span>
+        </div>
+        <div className="cpair-b">
+          <div className="cpair-side" onClick={()=>onF(p.sast)}>
+            <div className="cpair-side-h sast">SAST finding (code)</div>
+            <div className="cpair-title">{p.sast.title}</div>
+            <div className="cpair-meta">{p.sast.file_path}{p.sast.line_number?`:${p.sast.line_number}`:''}</div>
+            {p.sast.cwe_id&&<div className="cpair-meta" style={{marginTop:2}}>{p.sast.cwe_id}</div>}
+          </div>
+          <div className="cpair-arrow">{arrow}</div>
+          <div className="cpair-side" onClick={()=>onF(p.dast)}>
+            <div className="cpair-side-h dast">DAST finding (exploit)</div>
+            <div className="cpair-title">{p.dast.title}</div>
+            <div className="cpair-meta">{p.dast.endpoint||'\u2014'}</div>
+            {p.dast.evidence&&<div className="cpair-meta" style={{marginTop:2,maxWidth:240,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.dast.evidence.substring(0,80)}</div>}
+          </div>
+        </div>
+      </div>)}
+    </>}
+    {data.unconfirmed_sast.length>0&&<div style={{marginTop:20}}>
+      <div className="unconf"><div className="unconf-h">SAST findings without DAST confirmation ({data.unconfirmed_sast.length})</div>
+        {data.unconfirmed_sast.map(f=><div className="unconf-i" key={f.id} onClick={()=>onF(f)}>
+          <span className={`sv ${f.severity}`}>{f.severity}</span>
+          <span style={{fontWeight:500,flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.title}</span>
+          <span style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--graph3)'}}>{f.file_path||f.endpoint||''}</span>
+        </div>)}
+      </div>
+    </div>}
+    {data.independent_dast.length>0&&<div style={{marginTop:14}}>
+      <div className="unconf"><div className="unconf-h">DAST findings without SAST trace ({data.independent_dast.length})</div>
+        {data.independent_dast.map(f=><div className="unconf-i" key={f.id} onClick={()=>onF(f)}>
+          <span className={`sv ${f.severity}`}>{f.severity}</span>
+          <span style={{fontWeight:500,flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.title}</span>
+          <span style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--graph3)'}}>{f.endpoint||''}</span>
+        </div>)}
+      </div>
+    </div>}
+  </>;
+}
+
+function Feed({evts,compact}){
+  const end=useRef(null);
+  useEffect(()=>{end.current?.scrollIntoView({behavior:'smooth'})},[evts.length]);
+  const cls=e=>{
+    if(e.type==='finding_recorded')return'finding';
+    if(e.type==='validation_recorded')return'validation';
+    if(e.type==='agent_thinking')return'thought';
+    if(e.type==='tool_called'||e.type==='tool_result')return'tool';
+    if(e.type==='agent_completed'||e.type==='scan_completed')return'done';
+    return'';
+  };
+  return<div className="feed">
+    <div className="feed-ls" style={compact?{maxHeight:240}:{}}>
+      {evts.map((e,i)=><div className="fi" key={i}>
+        <span className="ft">{new Date(e.timestamp).toLocaleTimeString()}</span>
+        {e.agent&&<span className="fa">{e.agent}</span>}
+        <span className={`fm ${cls(e)}`}>{e.message}</span>
+      </div>)}
+      {!evts.length&&<div className="feed-e">Waiting for events...</div>}
+      <div ref={end}/>
+    </div>
+  </div>;
+}
+
+function LlmModal({cfg,onClose,onSaved}){
+  const[provider,setProvider]=useState(cfg?.provider||'anthropic');
+  const[model,setModel]=useState(cfg?.model||'');
+  const[key,setKey]=useState('');
+  const[busy,setBusy]=useState(false);
+  const[msg,setMsg]=useState(null);
+  const defModel={anthropic:'claude-sonnet-4-6',openai:'gpt-4o',ollama:'llama3'};
+  const save=async()=>{
+    setBusy(true);setMsg(null);
+    const body={provider,model:model.trim()||defModel[provider]||''};
+    if(key.trim())body.api_key=key.trim();
+    try{
+      const r=await fetch(`${A}/api/config/llm`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const d=await r.json();
+      if(r.ok){setMsg({t:'ok',m:d.key_configured?'Saved — key configured.':'Saved. This provider still needs a key.'});setTimeout(onSaved,700);}
+      else setMsg({t:'err',m:d.detail||'Failed to save'});
+    }catch(e){setMsg({t:'err',m:e.message})}
+    setBusy(false);
+  };
+  const needsKey=provider!=='ollama';
+  return<div className="ov" onClick={onClose}><div className="md" style={{maxWidth:520}} onClick={e=>e.stopPropagation()}>
+    <div className="md-h"><span className="md-t">LLM API key</span><button className="md-x" onClick={onClose}>&times;</button></div>
+    <div className="md-b">
+      <div style={{fontSize:12,color:'var(--graph2)',marginBottom:14,lineHeight:1.5}}>
+        Set the model provider and API key used to run scans. The key is held in memory only (never written to disk) and takes effect on your next scan.
+      </div>
+      <div className="fr">
+        <div className="fg"><label className="fl2">Provider</label>
+          <select className="fi2" value={provider} onChange={e=>{setProvider(e.target.value);}} style={{cursor:'pointer'}}>
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="openai">OpenAI</option>
+            <option value="ollama">Ollama (local, no key)</option>
+          </select>
+        </div>
+        <div className="fg"><label className="fl2">Model</label>
+          <input className="fi2" value={model} onChange={e=>setModel(e.target.value)} placeholder={defModel[provider]||''}/>
+        </div>
+      </div>
+      {needsKey&&<div className="fg"><label className="fl2">API key {cfg?.key_configured?'(leave blank to keep current)':''}</label>
+        <input className="fi2" type="password" value={key} onChange={e=>setKey(e.target.value)} placeholder={provider==='anthropic'?'sk-ant-...':'sk-...'} autoComplete="off"/>
+      </div>}
+      <button className="sub" onClick={save} disabled={busy||(needsKey&&!cfg?.key_configured&&!key.trim())}>{busy?'Saving...':'Save'}</button>
+      {msg&&<div className={`fal ${msg.t}`}>{msg.m}</div>}
+    </div>
+  </div></div>;
+}
+
+function NewScan({onClose,onDone}){
+  const[mode,setMode]=useState('');
+  const[repo,setRepo]=useState('');
+  const[target,setTarget]=useState('http://localhost:3001');
+  const[scope,setScope]=useState('');
+  const[intel,setIntel]=useState('');
+  const[exportIntel,setExportIntel]=useState('');
+  const[budget,setBudget]=useState('200000');
+  const[iters,setIters]=useState('25');
+  const[msg,setMsg]=useState(null);
+  const[busy,setBusy]=useState(false);
+  // GitHub state
+  const[ghConnected,setGhConnected]=useState(false);
+  const[ghUser,setGhUser]=useState('');
+  const[ghToken,setGhToken]=useState('');
+  const[ghRepos,setGhRepos]=useState([]);
+  const[ghRepo,setGhRepo]=useState('');
+  const[ghBranches,setGhBranches]=useState([]);
+  const[ghBranch,setGhBranch]=useState('');
+  const[ghPresets,setGhPresets]=useState(['libraries','build','media']);
+  const[ghCustom,setGhCustom]=useState('');
+  const[ghLoading,setGhLoading]=useState(false);
+  const[availableIntel,setAvailableIntel]=useState(null);
+  // Scope builder state
+  const[scopeMode,setScopeMode]=useState('build');   // 'build' | 'file'
+  const[scHosts,setScHosts]=useState('');
+  const[scPorts,setScPorts]=useState('');
+  const[scHttp,setScHttp]=useState(true);
+  const[scHttps,setScHttps]=useState(false);
+  const[scExcl,setScExcl]=useState('');
+  const[scRate,setScRate]=useState('30');
+  const[scExpl,setScExpl]=useState('2');
+  const[scDestr,setScDestr]=useState(false);
+  const[scSavedPath,setScSavedPath]=useState('');
+
+  // Derive default hosts/ports from the target URL so the builder is prefilled.
+  useEffect(()=>{
+    try{
+      const u=new URL(target.includes('://')?target:`http://${target}`);
+      if(u.hostname&&!scHosts)setScHosts(u.hostname);
+      const port=u.port||(u.protocol==='https:'?'443':'80');
+      if(port&&!scPorts)setScPorts(port);
+      if(u.protocol==='https:'){setScHttps(true);}
+    }catch(e){}
+  // eslint-disable-next-line
+  },[target]);
+
+  useEffect(()=>{
+    fetch(`${A}/api/health`).then(r=>r.json()).then(d=>{
+      if(d.project_root){setRepo(d.project_root+'/demo/vulnerable_app');setScope(d.project_root+'/demo/scope.yaml');}
+    }).catch(()=>{});
+    fetch(`${A}/api/github/status`).then(r=>r.json()).then(d=>{
+      if(d.connected){setGhConnected(true);setGhUser(d.user);loadRepos();}
+    }).catch(()=>{});
+    fetch(`${A}/api/intel`).then(r=>r.json()).then(setAvailableIntel).catch(()=>{});
+  },[]);
+
+  const loadRepos=async()=>{
+    try{const r=await fetch(`${A}/api/github/repos`);const d=await r.json();setGhRepos(d.repos||[]);}catch(e){}
+  };
+  const connectGh=async()=>{
+    if(!ghToken.trim())return;setGhLoading(true);setMsg(null);
+    try{
+      const r=await fetch(`${A}/api/github/connect`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({auth_mode:'pat',token:ghToken.trim()})});
+      const d=await r.json();
+      if(r.ok){setGhConnected(true);setGhUser(d.user);setMsg({t:'ok',m:`Connected as ${d.user}`});loadRepos();}
+      else setMsg({t:'err',m:d.detail||'Connection failed'});
+    }catch(e){setMsg({t:'err',m:e.message})}
+    setGhLoading(false);
+  };
+  const loadBranches=async(fullName)=>{
+    if(!fullName)return;
+    const[o,r]=fullName.split('/');
+    try{const res=await fetch(`${A}/api/github/repos/${o}/${r}/branches`);const d=await res.json();setGhBranches(d.branches||[]);}catch(e){}
+  };
+  const selectRepo=(fullName)=>{setGhRepo(fullName);setGhBranch('');loadBranches(fullName);};
+  const togglePreset=(p)=>setGhPresets(prev=>prev.includes(p)?prev.filter(x=>x!==p):[...prev,p]);
+
+  const buildScopeBody=()=>{
+    const hosts=scHosts.split('\n').map(s=>s.trim()).filter(Boolean);
+    const ports=scPorts.split(',').map(s=>parseInt(s.trim())).filter(n=>!isNaN(n));
+    const protos=[];if(scHttp)protos.push('http');if(scHttps)protos.push('https');
+    const excl=scExcl.split('\n').map(s=>s.trim()).filter(Boolean);
+    return{approved_hosts:hosts,approved_ports:ports,approved_protocols:protos.length?protos:['http'],
+      excluded_paths:excl,max_request_rate:parseInt(scRate)||30,exploitation_level:parseInt(scExpl)||2,
+      allow_destructive_writes:scDestr};
+  };
+  const createScope=async()=>{
+    const body=buildScopeBody();
+    if(!body.approved_hosts.length){setMsg({t:'err',m:'Add at least one approved host to build a scope.'});return null;}
+    const r=await fetch(`${A}/api/scope`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d=await r.json();
+    if(!r.ok){setMsg({t:'err',m:d.detail||'Failed to create scope'});return null;}
+    setScSavedPath(d.path);setScope(d.path);
+    return d.path;
+  };
+  const genScope=async()=>{
+    setBusy(true);setMsg(null);
+    const p=await createScope();
+    if(p)setMsg({t:'ok',m:`Scope written to ${p}`});
+    setBusy(false);
+  };
+
+  const ok=()=>{
+    if(!mode||busy)return false;
+    if(mode==='github')return ghConnected&&ghRepo;
+    if((mode==='sast'||mode==='pipeline')&&!repo.trim())return false;
+    if((mode==='dast'||mode==='pipeline')&&!target.trim())return false;
+    if((mode==='dast'||mode==='pipeline')){
+      if(scopeMode==='build'&&!scHosts.trim())return false;
+      if(scopeMode==='file'&&!scope.trim())return false;
+    }
+    return true;
+  };
+  const go=async()=>{
+    if(!ok())return;setBusy(true);setMsg(null);
+    const b=parseInt(budget)||200000,it=parseInt(iters)||25;
+    // For DAST/pipeline in "build" mode, materialise the scope file first.
+    let scopePath=scope.trim();
+    if((mode==='dast'||mode==='pipeline')&&scopeMode==='build'){
+      const p=await createScope();
+      if(!p){setBusy(false);return;}
+      scopePath=p;
+    }
+    let url,body;
+    if(mode==='github'){
+      url=`${A}/api/github/scan`;
+      const customs=ghCustom.split('\n').map(s=>s.trim()).filter(Boolean);
+      body={repo_full_name:ghRepo,branch:ghBranch,preset_exclusions:ghPresets,custom_exclusions:customs,budget:b,max_iterations:it};
+    }else if(mode==='sast'){url=`${A}/api/scans/sast`;body={repo_path:repo.trim(),export_intel_path:exportIntel.trim(),budget:b,max_iterations:it};}
+    else if(mode==='dast'){url=`${A}/api/scans/dast`;body={target_url:target.trim(),scope_path:scopePath,sast_intel_path:intel.trim(),budget:b,max_iterations:it};}
+    else{url=`${A}/api/scans/pipeline`;body={repo_path:repo.trim(),target_url:target.trim(),scope_path:scopePath,budget:b,max_iterations:it};}
+    try{
+      const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const d=await r.json();
+      if(r.ok){setMsg({t:'ok',m:`Scan ${d.id} queued`});setTimeout(onDone,1000);}
+      else setMsg({t:'err',m:d.detail||JSON.stringify(d)});
+    }catch(e){setMsg({t:'err',m:e.message})}
+    setBusy(false);
+  };
+
+  const presetInfo={libraries:'node_modules, vendor, .venv, minified',tests:'test/, spec/, *_test.py',docs:'*.md, docs/, LICENSE',build:'dist/, __pycache__, *.pyc',config:'.github/, Dockerfile, CI',media:'*.png, *.jpg, *.svg, *.pdf'};
+
+  return<div className="ov" onClick={onClose}><div className="md" style={{maxWidth:mode==='github'?760:700}} onClick={e=>e.stopPropagation()}>
+    <div className="md-h"><span className="md-t">New scan</span><button className="md-x" onClick={onClose}>&times;</button></div>
+    <div className="md-b">
+      <div className="mb">
+        {[['sast','SAST','Local source'],['dast','DAST','Live target'],['pipeline','Pipeline','SAST + DAST'],['github','GitHub','Scan a repo']].map(([k,n,s])=>
+          <button key={k} className={`mbn ${mode===k?'on':''}`} onClick={()=>setMode(k)}>{n}<small>{s}</small></button>
+        )}
+      </div>
+
+      {mode==='github'&&<>
+        {!ghConnected?<>
+          <div className="fg"><label className="fl2">GitHub personal access token</label>
+            <input className="fi2" type="password" value={ghToken} onChange={e=>setGhToken(e.target.value)} placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"/>
+          </div>
+          <div style={{fontSize:11,color:'var(--graph3)',marginBottom:10}}>Needs <span style={{fontFamily:'var(--mono)'}}>repo</span> scope. Token is stored in memory only.</div>
+          <button className="sub" onClick={connectGh} disabled={!ghToken.trim()||ghLoading}>{ghLoading?'Connecting...':'Connect to GitHub'}</button>
+        </>:<>
+          <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:14,padding:'8px 12px',background:'var(--tealbg)',border:'1px solid var(--tealbdr)',borderRadius:7,fontSize:12,color:'var(--teal)'}}>
+            <span className="dot dot-ok" style={{flexShrink:0}}/>Connected as <span style={{fontWeight:500}}>{ghUser}</span>
+          </div>
+
+          <div className="fg"><label className="fl2">Repository</label>
+            <select className="fi2" value={ghRepo} onChange={e=>selectRepo(e.target.value)} style={{cursor:'pointer'}}>
+              <option value="">Select a repository...</option>
+              {ghRepos.map(r=><option key={r.full_name} value={r.full_name}>{r.full_name}{r.private?' (private)':''}{r.language?` \u2022 ${r.language}`:''}</option>)}
+            </select>
+          </div>
+
+          {ghRepo&&<div className="fg"><label className="fl2">Branch</label>
+            <select className="fi2" value={ghBranch} onChange={e=>setGhBranch(e.target.value)} style={{cursor:'pointer'}}>
+              <option value="">Default branch</option>
+              {ghBranches.map(b=><option key={b.name} value={b.name}>{b.name}{b.protected?' (protected)':''}</option>)}
+            </select>
+          </div>}
+
+          {ghRepo&&<>
+            <div className="fg">
+              <label className="fl2">Exclude from scan</label>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:6}}>
+                {Object.entries(presetInfo).map(([k,desc])=>
+                  <label key={k} style={{display:'flex',alignItems:'flex-start',gap:6,padding:'8px 10px',borderRadius:6,border:`1px solid ${ghPresets.includes(k)?'var(--blue)':'var(--light3)'}`,background:ghPresets.includes(k)?'var(--bluebg)':'var(--white)',cursor:'pointer',fontSize:12,transition:'all .1s'}}>
+                    <input type="checkbox" checked={ghPresets.includes(k)} onChange={()=>togglePreset(k)} style={{marginTop:2}}/>
+                    <div><div style={{fontWeight:500,color:ghPresets.includes(k)?'var(--blue)':'var(--navy)',textTransform:'capitalize'}}>{k}</div>
+                    <div style={{fontSize:10,color:'var(--graph3)',marginTop:1}}>{desc}</div></div>
+                  </label>
+                )}
+              </div>
+            </div>
+
+            <div className="fg">
+              <label className="fl2">Custom exclusion patterns (one per line)</label>
+              <textarea className="fi2" value={ghCustom} onChange={e=>setGhCustom(e.target.value)} placeholder={"legacy/**\nmigrations/**\ngenerated/**\n*.generated.ts"} rows={3} style={{resize:'vertical',lineHeight:1.5}}/>
+              <div style={{fontSize:10,color:'var(--graph3)',marginTop:4}}>Glob patterns. Also reads .naviprobeignore from repo root if present.</div>
+            </div>
+          </>}
+
+          <div className="fr"><div className="fg"><label className="fl2">Token budget</label><input className="fi2" value={budget} onChange={e=>setBudget(e.target.value)}/></div>
+          <div className="fg"><label className="fl2">Max iterations</label><input className="fi2" value={iters} onChange={e=>setIters(e.target.value)}/></div></div>
+          <button className="sub" onClick={go} disabled={!ok()}>{busy?'Starting...':'Scan GitHub repository'}</button>
+        </>}
+      </>}
+
+      {mode&&mode!=='github'?<>
+        {(mode==='dast'||mode==='pipeline')&&availableIntel?.auto_arm&&(
+          <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:14,padding:'8px 12px',background:'var(--bluebg)',border:'1px solid var(--bluebdr)',borderRadius:7,fontSize:12,color:'var(--blue)'}}>
+            <span className="dot dot-ok" style={{background:'var(--blue)',flexShrink:0}}/>
+            SAST intel available — DAST will be armed with {availableIntel.latest.finding_count} findings from {availableIntel.latest.scan_type==='github-sast'?'GitHub':''} scan {availableIntel.latest.scan_id}
+          </div>
+        )}
+        {(mode==='dast')&&!availableIntel?.auto_arm&&(
+          <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:14,padding:'8px 12px',background:'var(--light2)',border:'1px solid var(--light3)',borderRadius:7,fontSize:12,color:'var(--graph2)'}}>
+            No SAST intel available. DAST will discover from scratch. Run a SAST or GitHub scan first for targeted attacks.
+          </div>
+        )}
+        {(mode==='sast'||mode==='pipeline')&&<div className="fg"><label className="fl2">Repository path</label><input className="fi2" value={repo} onChange={e=>setRepo(e.target.value)} placeholder="/path/to/repo"/></div>}
+        {(mode==='dast'||mode==='pipeline')&&<><div className="fg"><label className="fl2">Target URL</label><input className="fi2" value={target} onChange={e=>setTarget(e.target.value)} placeholder="http://localhost:3001"/></div>
+        <div className="fg">
+          <label className="fl2">Scope</label>
+          <div style={{display:'flex',gap:6,marginBottom:8}}>
+            <button type="button" className={`mbn ${scopeMode==='build'?'on':''}`} style={{flex:1,padding:'7px'}} onClick={()=>setScopeMode('build')}>Build a scope</button>
+            <button type="button" className={`mbn ${scopeMode==='file'?'on':''}`} style={{flex:1,padding:'7px'}} onClick={()=>setScopeMode('file')}>Use existing file</button>
+          </div>
+          {scopeMode==='file'?
+            <input className="fi2" value={scope} onChange={e=>setScope(e.target.value)} placeholder="path/to/scope.yaml"/>
+          :<div style={{border:'1px solid var(--light3)',borderRadius:8,padding:12,background:'var(--light2,#f8fafc)'}}>
+            <div className="fr">
+              <div className="fg" style={{marginBottom:8}}><label className="fl2">Approved hosts (one per line)</label>
+                <textarea className="fi2" value={scHosts} onChange={e=>setScHosts(e.target.value)} rows={2} placeholder={"host.docker.internal\nlocalhost"} style={{resize:'vertical',lineHeight:1.5}}/>
+              </div>
+              <div className="fg" style={{marginBottom:8}}><label className="fl2">Approved ports (comma-separated)</label>
+                <input className="fi2" value={scPorts} onChange={e=>setScPorts(e.target.value)} placeholder="3000, 8080"/>
+              </div>
+            </div>
+            <div className="fr">
+              <div className="fg" style={{marginBottom:8}}><label className="fl2">Protocols</label>
+                <div style={{display:'flex',gap:14,alignItems:'center',fontSize:13,color:'var(--navy)',padding:'6px 0'}}>
+                  <label style={{display:'flex',gap:5,alignItems:'center',cursor:'pointer'}}><input type="checkbox" checked={scHttp} onChange={e=>setScHttp(e.target.checked)}/>http</label>
+                  <label style={{display:'flex',gap:5,alignItems:'center',cursor:'pointer'}}><input type="checkbox" checked={scHttps} onChange={e=>setScHttps(e.target.checked)}/>https</label>
+                </div>
+              </div>
+              <div className="fg" style={{marginBottom:8}}><label className="fl2">Exploitation level</label>
+                <select className="fi2" value={scExpl} onChange={e=>setScExpl(e.target.value)} style={{cursor:'pointer'}}>
+                  <option value="1">1 — Detect only</option>
+                  <option value="2">2 — Safe confirm</option>
+                  <option value="3">3 — Full exploitation</option>
+                </select>
+              </div>
+            </div>
+            <div className="fg" style={{marginBottom:8}}><label className="fl2">Excluded paths (one per line, optional)</label>
+              <textarea className="fi2" value={scExcl} onChange={e=>setScExcl(e.target.value)} rows={2} placeholder={"/admin/*\n/api/internal/*"} style={{resize:'vertical',lineHeight:1.5}}/>
+            </div>
+            <div className="fr">
+              <div className="fg" style={{marginBottom:8}}><label className="fl2">Max request rate (/s)</label>
+                <input className="fi2" value={scRate} onChange={e=>setScRate(e.target.value)}/>
+              </div>
+              <div className="fg" style={{marginBottom:8}}><label className="fl2">Destructive writes</label>
+                <label style={{display:'flex',gap:6,alignItems:'center',cursor:'pointer',fontSize:13,color:'var(--navy)',padding:'8px 0'}}><input type="checkbox" checked={scDestr} onChange={e=>setScDestr(e.target.checked)}/>Allow PUT/DELETE writes</label>
+              </div>
+            </div>
+            <div style={{display:'flex',alignItems:'center',gap:10,marginTop:2,flexWrap:'wrap'}}>
+              <button type="button" className="fb" onClick={genScope} disabled={busy||!scHosts.trim()} style={{padding:'6px 12px'}}>Generate scope file</button>
+              {scSavedPath?<span style={{fontSize:11,color:'var(--teal)',fontFamily:'var(--mono)'}}>&#10003; {scSavedPath}</span>
+              :<span style={{fontSize:11,color:'var(--graph3)'}}>Created automatically when you start the scan.</span>}
+            </div>
+          </div>}
+        </div></>}
+        {mode==='sast'&&<div className="fg"><label className="fl2">Export SAST&#8594;DAST intel to (optional)</label><input className="fi2" value={exportIntel} onChange={e=>setExportIntel(e.target.value)} placeholder="~/nodegoat-intel.json"/><div style={{fontSize:10,color:'var(--graph3)',marginTop:4}}>Where to write the intel file DAST consumes. Leave blank to auto-store it (DAST still auto-arms from the latest scan).</div></div>}
+        {mode==='dast'&&<div className="fg"><label className="fl2">SAST intel (optional)</label><input className="fi2" value={intel} onChange={e=>setIntel(e.target.value)} placeholder="path/to/intel.json"/></div>}
+        <div className="fr"><div className="fg"><label className="fl2">Token budget</label><input className="fi2" value={budget} onChange={e=>setBudget(e.target.value)}/></div>
+        <div className="fg"><label className="fl2">Max iterations</label><input className="fi2" value={iters} onChange={e=>setIters(e.target.value)}/></div></div>
+        <button className="sub" onClick={go} disabled={!ok()}>
+          {busy?'Starting...':mode==='sast'?'Run SAST scan':mode==='dast'?'Run DAST scan':'Run full pipeline'}
+        </button>
+      </>:null}
+
+      {!mode&&<div style={{textAlign:'center',padding:'20px 0',color:'var(--graph3)',fontSize:13}}>Select a scan type to configure.</div>}
+      {msg&&<div className={`fal ${msg.t}`}>{msg.m}</div>}
+    </div>
+  </div></div>;
+}
+
+function Vtag({f,showU}){
+  const v=f.validation_status;
+  if(!v||(v==='unvalidated'&&!showU))return null;
+  const label={validated:'Validated',rejected:'Rejected',needs_runtime_proof:'Needs runtime',inconclusive:'Inconclusive',unvalidated:'Skipped'}[v]||v;
+  return<span className={`vtag ${v}`} title={f.validation_rationale||''}>{label}</span>;
+}
+
+function Detail({f,onClose}){
+  const cp=t=>{navigator.clipboard?.writeText(t)};
+  return<div className="ov" onClick={onClose}><div className="md" style={{maxWidth:760}} onClick={e=>e.stopPropagation()}>
+    <div className="md-h"><span className="md-t">Finding detail</span><button className="md-x" onClick={onClose}>&times;</button></div>
+    <div className="md-b dtl">
+      <div className="dh">
+        <div className="dsr"><span className={`sv ${f.severity}`}>{f.severity}</span><span className={`src ${f.source}`}>{f.source}</span>
+          {f.correlation_status==='confirmed'&&<span className="ctag" title={f.correlated_finding_id?('Correlated with '+f.correlated_finding_id):''}>{f.source==='sast'?'Confirmed by DAST':'Confirms SAST'}</span>}
+          <Vtag f={f} showU/>
+        </div>
+        <div className="dtt">{f.title}</div>
+        <div className="dm"><span>{f.agent_run_id||f.agent_name}</span>{f.cwe_id&&<code>{f.cwe_id}</code>}{f.endpoint&&<code>{f.endpoint}</code>}{f.correlated_finding_id&&<code title="Correlated SAST↔DAST finding">↔ {String(f.correlated_finding_id).slice(0,8)}</code>}</div>
+      </div>
+      {f.validation_status&&f.validation_status!=='unvalidated'&&<div className="ds"><div className="ds-t">Adversarial validation</div>
+        <p><Vtag f={f} showU/>{f.validation_rationale&&<span style={{marginLeft:8,color:'var(--graph2)'}}>{f.validation_rationale}</span>}</p>
+        {f.validation_status==='rejected'&&<p style={{marginTop:6,fontSize:12,color:'var(--graph3)'}}>Likely false positive — review with the assumption it may not be real. Kept at low confidence and handed to DAST last to confirm or deny.</p>}
+      </div>}
+      {f.description&&<div className="ds"><div className="ds-t">Description</div><p>{f.description}</p></div>}
+      {f.evidence&&<div className="ds"><div className="ds-t">Evidence</div><p style={{color:'var(--teal)'}}>{f.evidence}</p></div>}
+      {(f.file_path||f.code_snippet)&&<div className="ds"><div className="ds-t">Location</div>
+        <p style={{fontFamily:'var(--mono)',fontSize:11,marginBottom:6,color:'var(--graph2)'}}>{f.file_path}{f.line_number?`:${f.line_number}`:''}</p>
+        {f.code_snippet&&<pre className="cblk">{f.code_snippet}</pre>}
+      </div>}
+      {f.curl_command&&<div className="ds"><div className="ds-t">Reproduce</div><pre className="cblk">{f.curl_command}</pre><button className="cpb" onClick={()=>cp(f.curl_command)}>Copy command</button></div>}
+      {f.reproduction_steps&&<div className="ds"><div className="ds-t">Steps</div><pre className="cblk" style={{fontSize:11,lineHeight:1.7}}>{f.reproduction_steps}</pre></div>}
+      {f.remediation&&<div className="ds"><div className="ds-t">Remediation</div><p>{f.remediation}</p></div>}
+      {f.reasoning&&<div className="ds"><div className="ds-t">AI reasoning trace</div><div className="rblk">{f.reasoning}</div></div>}
+      {f.correlated_finding_id&&<div className="ds"><div className="ds-t">Correlation</div><p>Linked to SAST finding: <code style={{color:'var(--blue)',background:'var(--bluebg)',padding:'2px 6px',borderRadius:4,fontFamily:'var(--mono)',fontSize:11}}>{f.correlated_finding_id}</code></p></div>}
+    </div>
+  </div></div>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Root/>);
+</script>
+</body>
+</html>

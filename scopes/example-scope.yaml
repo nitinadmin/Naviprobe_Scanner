@@ -1,0 +1,32 @@
+# NaviProbe DAST Scope — Juice Shop (local Docker)
+#
+# This file defines what the DAST scanner is authorized to test.
+# Every outbound HTTP request is validated against this scope.
+#
+# Exploitation levels:
+#   1 = Proof of Concept (detect only)
+#   2 = Safe exploitation (harmless commands, read one row)
+#   3 = Full exploitation (data dump, credential extraction, reverse shell)
+
+approved_hosts:
+  - localhost
+  - juice-shop
+  - 127.0.0.1
+
+approved_ports:
+  - 3001
+  - 3000
+
+approved_protocols:
+  - http
+  - https
+
+excluded_paths:
+  - /metrics
+  - /healthcheck
+
+max_request_rate: 20
+allow_destructive_writes: false
+time_budget_seconds: 1800
+token_budget: 500000
+exploitation_level: 3

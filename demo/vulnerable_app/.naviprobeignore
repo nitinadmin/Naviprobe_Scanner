@@ -1,0 +1,32 @@
+# .naviprobeignore — files NaviProbe should skip during SAST scanning
+# Syntax is identical to .gitignore
+
+# Dependencies (usually excluded by the "libraries" preset)
+node_modules/
+vendor/
+.venv/
+
+# Build artifacts
+dist/
+build/
+*.min.js
+*.min.css
+*.map
+
+# Tests — scan only production code
+test/
+tests/
+__tests__/
+*_test.py
+*.spec.js
+
+# Documentation
+docs/
+*.md
+
+# Media and binary files
+*.png
+*.jpg
+*.svg
+*.pdf
+*.woff

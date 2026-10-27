@@ -1,0 +1,66 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "naviprobe"
+version = "0.1.0"
+description = "AI-powered adversarial security testing platform"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=0.40.0",
+    "openai>=1.50.0",
+    "langgraph>=0.2.0",
+    "langchain-core>=0.3.0",
+    "pyyaml>=6.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.5.0",
+    "aiosqlite>=0.20.0",
+    "sqlite-vec>=0.1.6",
+    "aiohttp>=3.10.0",
+    "typer>=0.12.0",
+    "rich>=13.9.0",
+    "gitpython>=3.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.7.0",
+    "mypy>=1.12",
+]
+github-app = [
+    "PyJWT>=2.8.0",
+    "cryptography>=41.0.0",
+]
+memory = [
+    "qdrant-client>=1.12.0",
+]
+# Optional multi-language (JS/TS) deterministic taint backend. Kept out of the
+# core deps because `tree-sitter-languages` ships no wheels for Python 3.12+ and
+# tries to build from source, which aborts the whole `pip install` on many
+# machines. Without this extra, SAST degrades gracefully to LLM-driven tracing
+# with per-language sink hints (see naviprobe/sast/tracers/). Install with:
+#   pip install -e ".[treesitter]"
+# `tree-sitter-language-pack` provides prebuilt wheels on modern Python.
+treesitter = [
+    "tree-sitter>=0.21.0",
+    "tree-sitter-language-pack>=0.3.0",
+]
+
+[project.scripts]
+naviprobe = "naviprobe.cli:app"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
