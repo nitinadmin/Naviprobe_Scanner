@@ -146,7 +146,6 @@ Exports a structured JSON package that DAST agents will consume:
 ```bash
 naviprobe sast scan --repo ./demo/vulnerable_app --export-intel intel.json
 ```
-
 The intel package contains:
 - **Endpoint attack surface**: every HTTP endpoint with tainted parameters, organized by severity
 - **Sink mappings**: which parameters flow into which dangerous sinks (SQL, OS command, file read, etc.)
@@ -154,8 +153,6 @@ The intel package contains:
 - **Secret intel**: discovered credentials DAST might use or verify
 - **Dependency intel**: vulnerable packages that might have runtime impact
 
-
--
 ### CLI Reference
 
 ```bash
