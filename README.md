@@ -2,6 +2,145 @@
 
 **AI-powered adversarial security testing platform.**
 
+---
+
+## Get the code and open it in your editor
+
+### Prerequisites
+
+| Tool | Why | Get it |
+|---|---|---|
+| Git | clone the repo | <https://git-scm.com/downloads> (preinstalled on macOS/Linux) |
+| Docker Desktop (or Docker Engine + Compose v2) | run NaviProbe | <https://www.docker.com/products/docker-desktop> |
+| An LLM API key | the agents call the model | Anthropic or OpenAI console |
+| *Optional:* Python 3.11+ | only for running without Docker | <https://www.python.org/downloads> |
+
+Check they're installed:
+
+```bash
+git --version
+docker --version && docker compose version
+```
+
+### 1. Download from GitHub
+
+Pick one:
+
+**Terminal (any OS)**
+
+```bash
+git clone https://github.com/nitinadmin/Naviprobe_Scanner.git
+cd Naviprobe_Scanner
+```
+
+**VS Code (no terminal needed)**
+
+1. Open VS Code → `Cmd+Shift+P` (macOS) / `Ctrl+Shift+P` (Windows/Linux).
+2. Run **Git: Clone** and paste `https://github.com/nitinadmin/Naviprobe_Scanner.git`.
+3. Choose a folder, then click **Open** when VS Code asks.
+
+**ZIP download (no Git)**
+
+On the GitHub page click **Code → Download ZIP**, unzip it, and open the
+folder. You won't be able to `git pull` updates this way.
+
+> If the repository is private, GitHub asks you to sign in. VS Code handles this
+> through its **Accounts** menu (bottom-left); from a terminal, use the
+> [GitHub CLI](https://cli.github.com) (`gh auth login`) or a personal access
+> token in place of your password.
+
+### 2. Open the project
+
+**VS Code:** **File → Open Folder…** and select `Naviprobe_Scanner`, or from a
+terminal run `code Naviprobe_Scanner`. (If `code` isn't found, run
+**Shell Command: Install 'code' command in PATH** from the Command Palette.)
+
+When VS Code asks *"Do you trust the authors of the files in this folder?"*,
+choose **Yes** so the terminal and extensions work.
+
+Recommended extensions (Extensions panel, `Cmd/Ctrl+Shift+X`):
+
+- **Docker** (`ms-azuretools.vscode-docker`): start/stop containers, view logs, open a shell inside the container.
+- **Python** (`ms-python.python`): only needed if you run without Docker.
+- **YAML** (`redhat.vscode-yaml`): helps with editing scope files in `scopes/`.
+
+**Other editors:** the steps don't depend on the editor. Open the cloned
+folder, then run every command below in the editor's built-in terminal:
+
+| Editor | Open the folder | Built-in terminal |
+|---|---|---|
+| Cursor / Windsurf / VSCodium (VS Code-based) | same as VS Code; the same extensions work | `` Ctrl+` `` |
+| PyCharm / IntelliJ | **File → Open** (or **Get from VCS** on the welcome screen to clone) | **View → Tool Windows → Terminal** |
+| Zed / Sublime / Vim / any other | open the folder | use a separate terminal in the project folder |
+
+AI coding assistants (Claude Code, Copilot, Cursor, etc.) work on the folder
+like any other project. Opening the repo in one is all the setup they need.
+
+### 3. Configure your key
+
+```bash
+cp .env.example .env
+```
+
+Open `.env` in the editor and set:
+
+```ini
+ANTHROPIC_API_KEY=sk-ant-...            # or OPENAI_API_KEY with LLM_PROVIDER=openai
+NAVIPROBE_API_TOKEN=<paste a random value>
+```
+
+Generate the token with `openssl rand -hex 32` (macOS/Linux/Git Bash), or
+use any long random string. `.env` is git-ignored, so your key is never
+committed.
+
+### 4. Run it
+
+In the editor's terminal, from the project folder:
+
+```bash
+docker compose up -d --build       # first run builds the image (a few minutes)
+docker compose ps                  # STATUS should become "healthy"
+```
+
+Open <http://localhost:8000> and paste your `NAVIPROBE_API_TOKEN` when the
+dashboard asks for it.
+
+Useful follow-ups:
+
+```bash
+docker compose logs -f naviprobe                  # watch the logs
+docker compose --profile demo up -d               # also start the vulnerable demo app on :3001
+docker compose exec naviprobe naviprobe --help    # run the CLI inside the container
+docker compose down                               # stop (scan data stays in the volume)
+```
+
+To scan your own code with SAST, set `SCAN_REPO_PATH=/path/to/your/repo` in `.env`
+and run `docker compose up -d` again. The repo is mounted read-only at `/repos`.
+
+In VS Code you can also do all of this from the **Docker** sidebar: right-click
+`docker-compose.yml` → **Compose Up**, and right-click the running container
+for **View Logs** or **Attach Shell**.
+
+### 5. Get updates
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `Cannot connect to the Docker daemon` | Start Docker Desktop and wait until it says *running*. |
+| `port is already allocated` | Set `NAVIPROBE_PORT=8001` in `.env` and open <http://localhost:8001>. |
+| Dashboard returns 401 / asks for a token again | The token you pasted doesn't match `NAVIPROBE_API_TOKEN`. If you left it blank, find the generated token with `docker compose logs naviprobe`. |
+| Health says `"llm_configured": false` | `ANTHROPIC_API_KEY` is empty. Fix `.env` and run `docker compose up -d`, or add the key from the dashboard. |
+| DAST can't reach an app on your machine | Use `http://host.docker.internal:<port>` as the target, not `localhost`, and list that host in your scope file. |
+| Apple Silicon build is slow | This is normal on the first build; later builds use the cache. |
+
+---
+
 
 ## Quick Start (Docker — recommended)
 
@@ -28,6 +167,7 @@ shell history)? Start it without a key and set it from the API:
 ```bash
 curl -X POST localhost:8000/api/config/llm \
   -H 'content-type: application/json' \
+  -H "Authorization: Bearer $NAVIPROBE_API_TOKEN" \
   -d '{"provider":"anthropic","api_key":"sk-ant-..."}'
 ```
 
@@ -45,9 +185,12 @@ See **DOCKER.md** for the full container guide.
 ## Quick Start (local Python)
 
 ```bash
-# 1. Clone and install
-cd naviprobe
+# 1. Clone and install into a virtualenv
+git clone https://github.com/nitinadmin/Naviprobe_Scanner.git
+cd Naviprobe_Scanner
+python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
+# VS Code: Cmd/Ctrl+Shift+P → "Python: Select Interpreter" → pick .venv
 
 # Optional: deterministic JS/TS taint tracing (multi-language SAST).
 # Without it, JS/TS degrades gracefully to LLM-driven tracing + sink hints.
