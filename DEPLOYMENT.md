@@ -180,6 +180,7 @@ docker compose --profile demo up -d
 | `OPENAI_API_KEY` | | OpenAI API key (if using openai provider) |
 | `LOG_LEVEL` | `INFO` | Logging level: DEBUG, INFO, WARNING, ERROR |
 | `NAVIPROBE_PORT` | `8000` | Dashboard port |
+| `NAVIPROBE_TARGET_MODE` | `workstation` | `workstation` = scan apps on the host machine (localhost reaches the host, private targets allowed). `hosted` = multi-tenant service; see **Scanning external customer websites** below |
 | `DB_ENABLED` | `true` | Enable SQLite persistence |
 | `DATABASE_URL` | `sqlite:////data/naviprobe.db` | SQLite file path |
 
@@ -197,6 +198,49 @@ The container needs outbound access to:
 - `api.anthropic.com` (or `api.openai.com`) — LLM API calls
 - `github.com` — if using GitHub integration
 - Customer's target application — for DAST scanning
+
+---
+
+## Scanning external customer websites (hosted mode)
+
+To run NaviProbe as a service where customers scan their own public websites,
+set `NAVIPROBE_TARGET_MODE=hosted`. This changes two behaviors so a customer
+target can never reach your own infrastructure:
+
+- The `localhost` → host convenience rewrite is **disabled**.
+- Any target that resolves to a **loopback, private (RFC 1918), link-local,
+  or reserved** IP — including the cloud metadata endpoint `169.254.169.254` —
+  is **blocked**, even if the hostname is listed in the scope. This is checked
+  per request, so a name that is later re-pointed inward is caught too.
+
+Each scan still runs against the hosts listed in that scan's scope, so hosted
+mode is a safety net *on top of* the per-customer scope — not a replacement for
+it. A scope for an external site looks like:
+
+```yaml
+approved_hosts:
+  - app.customer-example.com     # exact host, or a wildcard like *.customer-example.com
+approved_ports:
+  - 443
+approved_protocols:
+  - https
+max_request_rate: 10             # be gentle with production sites
+exploitation_level: 1            # start detect-only; raise only by agreement
+allow_destructive_writes: false
+```
+
+**Authorization is mandatory and is your responsibility as the operator.**
+Only scan a host the customer owns or is contractually authorized to test.
+Capture that authorization (signed engagement / rules of engagement / an
+explicit allowlist of domains the customer attests to owning) in your own
+onboarding before a scan runs, and keep per-customer scans partitioned with the
+`X-Customer-Id` header (`default_customer_id` otherwise). Scanning a third party
+without authorization is illegal in most jurisdictions.
+
+> Residual risk: the guard resolves the host, and the connection re-resolves
+> independently, so it narrows but does not fully close a DNS-rebinding race.
+> For high-assurance deployments, also run the container with egress firewall
+> rules that deny your internal ranges.
 
 ---
 

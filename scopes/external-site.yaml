@@ -1,0 +1,47 @@
+# Scope for scanning a PUBLIC website you own / are authorized to test.
+#
+# Works in the default "workstation" mode. (In "hosted" mode a public site is
+# fine too, but anything resolving to an internal/private IP is blocked.)
+#
+# Only scan hosts you own or have written authorization to test. Scanning a
+# third party without permission is illegal in most places.
+#
+#   Target URL in the dashboard / CLI:  https://www.creative.com
+#   Scope file (inside the container):  /config/external-site.yaml
+
+approved_hosts:
+  - creative.com            # apex
+  - www.creative.com        # www
+  - "*.creative.com"        # any subdomain the scan follows (optional)
+
+approved_ports:
+  - 80                      # http (sites usually redirect 80 -> 443)
+  - 443                     # https
+
+approved_protocols:
+  - http
+  - https
+
+# Don't hammer a production site.
+max_request_rate: 10
+
+# Keep it non-destructive on a live site. Raise the level deliberately.
+#   1 = detect only   2 = safe confirm   3 = full/aggressive
+exploitation_level: 3
+allow_destructive_writes: false
+time_budget_seconds: 1800
+
+# Stay out of anything you don't want touched on a live site.
+excluded_paths:
+  #- /admin/*
+  #- /wp-admin/*
+  - /logout*
+
+# ── Authenticated scanning (optional) ─────────────────────────────────────────
+# If the interesting surface is behind a login, add creds the same way as the
+# local scope. Example (match your app's real login fields/URL):
+# auth:
+#   login_url: https://www.creative.com/login
+#   login_method: POST
+#   login_content_type: form
+#   login_body: "email=you@example.com&password=YOUR_PASSWORD"

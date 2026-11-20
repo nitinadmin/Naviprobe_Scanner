@@ -25,6 +25,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from naviprobe.dast.discovery import ScannerDiscovery
+from naviprobe.shared.container import rewrite_loopback_host, rewrite_loopback_url
 
 logger = logging.getLogger(__name__)
 
@@ -216,6 +217,13 @@ async def run_scanner(params: dict[str, Any]) -> dict[str, Any]:
     scanner = str(params.get("scanner", "")).lower()
     target = str(params.get("target", ""))
     timeout = int(params.get("timeout", SCANNER_TIMEOUT))
+
+    # In a container, a loopback target is the container itself — rewrite it to
+    # host.docker.internal so the scanner reaches the app on the host. Handles
+    # both bare hosts ("localhost") and URLs ("http://localhost:3001"). The
+    # scope check in ToolExecutor already ran on the original host. No-op
+    # outside containers / for non-loopback targets.
+    target = rewrite_loopback_url(target) if "://" in target else rewrite_loopback_host(target)
 
     if not scanner:
         return {"success": False, "error": "scanner is required (nmap or nuclei)"}

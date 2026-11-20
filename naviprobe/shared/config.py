@@ -89,8 +89,25 @@ class Settings(BaseSettings):
     # /data, the project root, and the system temp dir).
     naviprobe_allowed_roots: str = ""
 
+    # ── Target mode (who runs the scanner against what) ──
+    #   workstation (default) — single-developer use on your own machine.
+    #     A loopback target (localhost/127.0.0.1) is rewritten to
+    #     host.docker.internal so you can scan an app running on your host, and
+    #     private/LAN targets are allowed.
+    #   hosted — multi-tenant / SaaS use where customers scan public websites
+    #     they own. The loopback rewrite is DISABLED and any target that
+    #     resolves to a loopback/private/link-local/reserved IP (including the
+    #     cloud metadata address 169.254.169.254) is BLOCKED, so a customer
+    #     target can never reach the host or internal infrastructure (SSRF).
+    naviprobe_target_mode: str = "workstation"
+
     # Logging
     log_level: str = "INFO"
+
+    @property
+    def hosted_mode(self) -> bool:
+        """True when running as a multi-tenant hosted service (see above)."""
+        return (self.naviprobe_target_mode or "").strip().lower() == "hosted"
 
 
 settings = Settings()

@@ -28,11 +28,39 @@ import fnmatch
 import ipaddress
 import logging
 import re
+import socket
 import time
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
 from naviprobe.shared.contracts import TargetScope
+
+
+def _blocked_ip_class(ip_str: str) -> str | None:
+    """Classify an IP as internal/unsafe, or None if it's an ordinary public IP.
+
+    Used by hosted mode to keep a scan from reaching the host or internal
+    infrastructure even if the hostname is approved in the scope. The
+    link-local range (169.254.0.0/16) covers the cloud metadata endpoint
+    169.254.169.254.
+    """
+    try:
+        ip = ipaddress.ip_address(ip_str)
+    except ValueError:
+        return None
+    if ip.is_loopback:
+        return "loopback"
+    if ip.is_link_local:
+        return "link-local/metadata"
+    if ip.is_private:
+        return "private/internal"
+    if ip.is_reserved:
+        return "reserved"
+    if ip.is_multicast:
+        return "multicast"
+    if ip.is_unspecified:
+        return "unspecified"
+    return None
 
 logger = logging.getLogger(__name__)
 
@@ -97,8 +125,18 @@ class ScopeValidator:
             raise PermissionError(f"Scope violation: {verdict.reason}")
     """
 
-    def __init__(self, scope: TargetScope) -> None:
+    def __init__(self, scope: TargetScope, block_internal_targets: bool | None = None) -> None:
         self.scope = scope
+        # In hosted (multi-tenant) mode, reject targets that resolve to an
+        # internal/infrastructure address even when the host is approved. When
+        # not passed explicitly, read it from settings so every scan picks it up.
+        if block_internal_targets is None:
+            try:
+                from naviprobe.shared.config import settings
+                block_internal_targets = settings.hosted_mode
+            except Exception:
+                block_internal_targets = False
+        self._block_internal_targets = bool(block_internal_targets)
         self._rate_limiter = RateLimiter(scope.max_request_rate)
         self._start_time = time.monotonic()
         self._request_log: list[RequestRecord] = []
@@ -165,6 +203,15 @@ class ScopeValidator:
                 url, method, "host",
                 f"Host '{host}' not in approved: {self.scope.approved_hosts}",
             )
+
+        # ── 2b. Internal-target guard (hosted mode) ──
+        # Even an approved host is rejected if it resolves to an internal
+        # address, so a hosted customer can't reach the host/infrastructure
+        # via a loopback/private/metadata IP (SSRF) or DNS pointed inward.
+        if self._block_internal_targets:
+            reason = self._internal_target_reason(host)
+            if reason:
+                return self._block(url, method, "internal_target", reason)
 
         # ── 3. Port check ──
         port = parsed.port
@@ -261,6 +308,34 @@ class ScopeValidator:
                     return True
 
         return False
+
+    def _internal_target_reason(self, host: str) -> str | None:
+        """Return a block reason if `host` is/resolves to an internal address.
+
+        Resolves per request (so DNS that later points inward is caught on the
+        next call), handles literal IPs, and fails open on an unresolvable host
+        — an unknown name is left for the connection to fail naturally rather
+        than wrongly blocked. The actual connection re-resolves independently,
+        so this narrows but does not fully close a DNS-rebinding race.
+        """
+        # Literal IP target?
+        cls = _blocked_ip_class(host)
+        if cls:
+            return (f"Target '{host}' is a {cls} address; blocked in hosted mode "
+                    f"to prevent scanning internal/infrastructure hosts.")
+        # Hostname — resolve and check every address it maps to.
+        try:
+            infos = socket.getaddrinfo(host, None, proto=socket.IPPROTO_TCP)
+        except socket.gaierror:
+            return None
+        for info in infos:
+            ip = info[4][0]
+            cls = _blocked_ip_class(ip)
+            if cls:
+                return (f"Target '{host}' resolves to a {cls} address ({ip}); "
+                        f"blocked in hosted mode to prevent scanning "
+                        f"internal/infrastructure hosts.")
+        return None
 
     def _block(self, url: str, method: str, check: str, reason: str) -> ScopeVerdict:
         """Log a blocked request and return the verdict."""

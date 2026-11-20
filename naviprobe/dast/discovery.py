@@ -259,9 +259,19 @@ class ScannerDiscovery:
 
     @staticmethod
     def _validate_path(path: str) -> bool:
-        """Check that a path exists and is executable."""
-        p = Path(path)
-        return p.exists() and (p.is_file() or p.is_symlink()) and os.access(str(p), os.X_OK)
+        """Check that a path exists and is executable.
+
+        Candidate paths include locations owned by other users (e.g.
+        /root/go/bin/nuclei). When we run as an unprivileged container user,
+        probing such a path raises PermissionError from the stat() call rather
+        than returning False. Treat any OS error as "not a usable binary here"
+        so discovery skips the path instead of crashing the whole scan.
+        """
+        try:
+            p = Path(path)
+            return p.exists() and (p.is_file() or p.is_symlink()) and os.access(str(p), os.X_OK)
+        except OSError:
+            return False
 
     def install_instructions(self, scanner: str) -> str:
         """Get platform-specific install instructions for a scanner."""

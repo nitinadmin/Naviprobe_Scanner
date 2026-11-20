@@ -262,7 +262,7 @@ class DASTScanRequest(BaseModel):
     scope_path: str
     sast_intel_path: str = ""
     agents: list[str] | None = None
-    budget: int = 200000
+    budget: int = 0             # 0 = auto-size per phase from iterations + exploitation level
     max_iterations: int = DEFAULT_MAX_ITERATIONS
     customer_id: str = ""        # tenant partition key; blank = settings.default_customer_id
 
@@ -710,6 +710,15 @@ async def create_scope(req: ScopeCreateRequest):
     hosts = [h.strip() for h in req.approved_hosts if h and h.strip()]
     if not hosts:
         raise HTTPException(status_code=400, detail="At least one approved host is required.")
+
+    # In a container, a loopback target gets rewritten to host.docker.internal
+    # at request time (see naviprobe.shared.container). Approve that alias too,
+    # so a scope the user built for "localhost" also covers the rewritten host
+    # and a scan aimed straight at host.docker.internal is never blocked.
+    from naviprobe.shared.container import DOCKER_HOST_ALIAS, LOOPBACK_HOSTS, in_container
+    if in_container() and not settings.hosted_mode and any(h.lower() in LOOPBACK_HOSTS for h in hosts):
+        if DOCKER_HOST_ALIAS not in hosts:
+            hosts.append(DOCKER_HOST_ALIAS)
 
     try:
         scope = TargetScope(

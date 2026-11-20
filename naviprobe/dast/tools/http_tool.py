@@ -16,6 +16,8 @@ from typing import Any
 
 import aiohttp
 
+from naviprobe.shared.container import rewrite_loopback_url
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT = 30
@@ -95,6 +97,14 @@ async def http_request(params: dict[str, Any]) -> dict[str, Any]:
 
     if not url:
         return {"error": "url is required", "success": False}
+
+    # When running in a container, a loopback target (localhost/127.0.0.1)
+    # means the container itself. Rewrite it to host.docker.internal so the
+    # request reaches the app running on the developer's machine. This happens
+    # AFTER the ToolExecutor's scope check, which still sees the original host,
+    # so a scope approving "localhost" keeps working. No-op outside containers
+    # and for non-loopback hosts.
+    url = rewrite_loopback_url(url)
 
     # Merge headers
     headers = {**DEFAULT_HEADERS}

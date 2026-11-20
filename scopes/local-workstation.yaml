@@ -19,6 +19,7 @@ approved_ports:
   - 3000
   - 8080
   - 8000
+  - 4000
 
 approved_protocols:
   - http
@@ -30,3 +31,25 @@ exploitation_level: 2
 max_request_rate: 30
 time_budget_seconds: 1800
 allow_destructive_writes: false
+
+# ── Authenticated scanning (default credentials) ──────────────────────────────
+# A scripted login runs ONCE before the scan: NaviProbe POSTs these credentials
+# to login_url, captures the session cookie from the response, and attaches it to
+# every in-scope request so the agents test the app as a logged-in user.
+#
+# The values below are OWASP NodeGoat's default seeded account (user1/User1_123;
+# admin/Admin_123 also exists). If the accounts don't exist yet, seed them
+# (`npm run db:seed` in the NodeGoat repo) or register one at /signup first.
+# login_content_type: "form" sends the body as application/x-www-form-urlencoded;
+# use "json" for a JSON login API and set token_json_field to grab a bearer token.
+auth:
+  login_url: http://localhost:4000/login
+  login_method: POST
+  login_content_type: form
+  login_body: "userName=user1&password=User1_123"
+
+  # Alternatively, skip the scripted login and paste a ready session directly:
+  # cookies:
+  #   connect.sid: "s%3A...your-session-cookie..."
+  # headers:
+  #   Authorization: "Bearer <token>"

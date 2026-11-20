@@ -188,6 +188,23 @@ async def run_dast_scan(
     _tracker = tracker or ActivityTracker()
     _retry_config = retry_config or RetryConfig()
 
+    # Auto-allocate the per-phase token budget when none was set explicitly
+    # (budget <= 0). Sizing it from the iteration count and exploitation level
+    # avoids the premature "Budget exhausted" you get from a flat default that's
+    # too small for the configured iterations. An explicit positive budget is
+    # always honored as-is.
+    if _retry_config.token_budget <= 0:
+        from dataclasses import replace
+
+        from naviprobe.shared.constants import recommended_dast_budget
+        _expl = getattr(scope, "exploitation_level", 2)
+        _auto_budget = recommended_dast_budget(max_iterations, _expl)
+        _retry_config = replace(_retry_config, token_budget=_auto_budget)
+        logger.info(
+            f"DAST token budget auto-allocated: {_auto_budget:,} tokens/phase "
+            f"(max_iterations={max_iterations}, exploitation_level={_expl})"
+        )
+
     # DAST phases run SEQUENTIALLY (recon → application → chaining → validator).
     # Each phase gets its own budget: the configured --budget/--cost-budget is a
     # PER-PHASE limit here, not a single pool. A shared scan-wide pool (correct

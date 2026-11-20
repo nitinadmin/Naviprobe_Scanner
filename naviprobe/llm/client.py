@@ -111,11 +111,14 @@ class AnthropicClient(LLMClient):
             last["content"] = [{"type": "text", "text": last["content"],
                                 "cache_control": {"type": "ephemeral"}}]
 
+        # `temperature` is intentionally not forwarded: anthropic SDK 2.x (API
+        # version 2026-10-21) removed the sampling parameters, so Claude always
+        # runs at its default sampling. The argument stays for interface parity
+        # with the OpenAI/Ollama clients.
         resp = await self.client.messages.create(
             model=self.model,
             system=system_param,
             messages=chat_msgs,
-            temperature=temperature,
             max_tokens=max_tokens,
         )
         # Extract text defensively: an empty stop or a non-text first block

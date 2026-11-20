@@ -105,6 +105,11 @@ docker compose ps                  # STATUS should become "healthy"
 Open <http://localhost:8000> and paste your `NAVIPROBE_API_TOKEN` when the
 dashboard asks for it.
 
+NaviProbe generated a random token when the container started and printed it to the logs. The container is running now, so you can read it with:
+
+
+docker compose logs naviprobe | grep "API token"
+
 Useful follow-ups:
 
 ```bash

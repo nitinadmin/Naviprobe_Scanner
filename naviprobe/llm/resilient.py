@@ -141,7 +141,9 @@ class ResilientLLMClient:
 
         if cfg.token_budget > 0 and used_tokens >= cfg.token_budget:
             raise BudgetExceededError(
-                f"Token budget exhausted: {used_tokens:,} / {cfg.token_budget:,}",
+                f"Token budget exhausted: {used_tokens:,} / {cfg.token_budget:,}. "
+                f"Raise the scan's token budget (leave it blank/0 to auto-size) "
+                f"or lower max_iterations.",
                 tokens_used=used_tokens,
                 budget=cfg.token_budget,
             )

@@ -683,7 +683,7 @@ function NewScan({onClose,onDone}){
   const[scope,setScope]=useState('');
   const[intel,setIntel]=useState('');
   const[exportIntel,setExportIntel]=useState('');
-  const[budget,setBudget]=useState('200000');
+  const[budget,setBudget]=useState('');   // blank = auto-size (DAST) / server default
   const[iters,setIters]=useState('25');
   const[msg,setMsg]=useState(null);
   const[busy,setBusy]=useState(false);
@@ -792,7 +792,9 @@ function NewScan({onClose,onDone}){
   };
   const go=async()=>{
     if(!ok())return;setBusy(true);setMsg(null);
-    const b=parseInt(budget)||200000,it=parseInt(iters)||25;
+    // Blank budget => DAST auto-sizes per phase (send 0); other modes keep the flat default.
+    const it=parseInt(iters)||25;
+    const b=budget.trim()?(parseInt(budget)||0):(mode==='dast'?0:200000);
     // For DAST/pipeline in "build" mode, materialise the scope file first.
     let scopePath=scope.trim();
     if((mode==='dast'||mode==='pipeline')&&scopeMode==='build'){
@@ -875,7 +877,7 @@ function NewScan({onClose,onDone}){
             </div>
           </>}
 
-          <div className="fr"><div className="fg"><label className="fl2">Token budget</label><input className="fi2" value={budget} onChange={e=>setBudget(e.target.value)}/></div>
+          <div className="fr"><div className="fg"><label className="fl2">Token budget</label><input className="fi2" value={budget} onChange={e=>setBudget(e.target.value)} placeholder="Auto (sized to iterations)"/></div>
           <div className="fg"><label className="fl2">Max iterations</label><input className="fi2" value={iters} onChange={e=>setIters(e.target.value)}/></div></div>
           <button className="sub" onClick={go} disabled={!ok()}>{busy?'Starting...':'Scan GitHub repository'}</button>
         </>}
@@ -947,7 +949,7 @@ function NewScan({onClose,onDone}){
         </div></>}
         {mode==='sast'&&<div className="fg"><label className="fl2">Export SAST&#8594;DAST intel to (optional)</label><input className="fi2" value={exportIntel} onChange={e=>setExportIntel(e.target.value)} placeholder="~/nodegoat-intel.json"/><div style={{fontSize:10,color:'var(--graph3)',marginTop:4}}>Where to write the intel file DAST consumes. Leave blank to auto-store it (DAST still auto-arms from the latest scan).</div></div>}
         {mode==='dast'&&<div className="fg"><label className="fl2">SAST intel (optional)</label><input className="fi2" value={intel} onChange={e=>setIntel(e.target.value)} placeholder="path/to/intel.json"/></div>}
-        <div className="fr"><div className="fg"><label className="fl2">Token budget</label><input className="fi2" value={budget} onChange={e=>setBudget(e.target.value)}/></div>
+        <div className="fr"><div className="fg"><label className="fl2">Token budget</label><input className="fi2" value={budget} onChange={e=>setBudget(e.target.value)} placeholder="Auto (sized to iterations)"/></div>
         <div className="fg"><label className="fl2">Max iterations</label><input className="fi2" value={iters} onChange={e=>setIters(e.target.value)}/></div></div>
         <button className="sub" onClick={go} disabled={!ok()}>
           {busy?'Starting...':mode==='sast'?'Run SAST scan':mode==='dast'?'Run DAST scan':'Run full pipeline'}
