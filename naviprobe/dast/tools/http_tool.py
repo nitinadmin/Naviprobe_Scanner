@@ -16,7 +16,7 @@ from typing import Any
 
 import aiohttp
 
-from naviprobe.shared.container import rewrite_loopback_url
+from naviprobe.shared.container import rewrite_loopback_url, scanner_loopback_reason
 
 logger = logging.getLogger(__name__)
 
@@ -105,6 +105,13 @@ async def http_request(params: dict[str, Any]) -> dict[str, Any]:
     # so a scope approving "localhost" keeps working. No-op outside containers
     # and for non-loopback hosts.
     url = rewrite_loopback_url(url)
+
+    # Never let the scanner attack its own loopback (itself). After the rewrite,
+    # a loopback host here means the real destination is the NaviProbe container.
+    import urllib.parse as _up
+    _loop = scanner_loopback_reason(_up.urlparse(url).hostname or "")
+    if _loop:
+        return {"success": False, "url": url, "method": method, "error": _loop}
 
     # Merge headers
     headers = {**DEFAULT_HEADERS}

@@ -337,11 +337,17 @@ function App({onSignOut}){
         fetch(`${A}/api/findings`).then(r=>r.json()),
       ]);
       setStats(s1);setScans(s2.scans||[]);setFindings(s3.findings||[]);
-      const run=s2.scans?.find(s=>s.status==='running');
+      const run=s2.scans?.find(s=>s.status==='running'||s.status==='cancelling');
       if(run&&run.id!==activeId){setActiveId(run.id);cur.current=0;setLiveEvts([]);}
       else if(!run&&activeId)setActiveId(null);
     }catch(e){console.error(e)}
   },[activeId]);
+
+  const stopScan=useCallback(async()=>{
+    if(!activeId)return;
+    try{await fetch(`${A}/api/scans/${activeId}/cancel`,{method:'POST'});}catch(e){}
+    load();
+  },[activeId,load]);
 
   useEffect(()=>{load();const t=setInterval(load,3000);return()=>clearInterval(t)},[load]);
 
@@ -352,7 +358,7 @@ function App({onSignOut}){
         const r=await fetch(`${A}/api/scans/${activeId}/events?since=${cur.current}`);
         const d=await r.json();
         if(d.events?.length){setLiveEvts(p=>[...p,...d.events]);cur.current=d.cursor;}
-        if(d.scan_status!=='running'&&d.scan_status!=='queued'){setActiveId(null);load();}
+        if(d.scan_status!=='running'&&d.scan_status!=='queued'&&d.scan_status!=='cancelling'){setActiveId(null);load();}
       }catch(e){}
     };
     poll();const t=setInterval(poll,1500);return()=>clearInterval(t);
@@ -375,7 +381,7 @@ function App({onSignOut}){
       <header className="hdr">
         <div className="logo"><div className="logo-m">V</div><span className="logo-n">NaviProbe</span><span className="logo-v">v0.1</span></div>
         <div className="hdr-r">
-          {activeId&&<span className="hdr-s"><span className="dot dot-run"></span>Scan running</span>}
+          {activeId&&(()=>{const as=scans.find(s=>s.id===activeId)?.status;const stopping=as==='cancelling';return<span className="hdr-s"><span className="dot dot-run"></span>{stopping?'Stopping…':'Scan running'}<button type="button" className="mbn" style={{marginLeft:8,padding:'2px 10px',fontSize:11}} onClick={stopScan} disabled={stopping}>{stopping?'Stopping…':'Stop'}</button></span>;})()}
           <button className="hdr-s" onClick={onSignOut} style={{cursor:'pointer',border:'none',background:'none',font:'inherit'}} title="Forget the access token in this tab">Sign out</button>
           <button className="hdr-s" onClick={()=>setShowKey(true)} style={{cursor:'pointer',border:'none',background:'none',font:'inherit'}} title="Configure the LLM API key">
             <span className={`dot ${llm?.key_configured?'dot-ok':'dot-run'}`}></span>

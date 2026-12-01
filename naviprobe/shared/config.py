@@ -89,25 +89,41 @@ class Settings(BaseSettings):
     # /data, the project root, and the system temp dir).
     naviprobe_allowed_roots: str = ""
 
-    # ── Target mode (who runs the scanner against what) ──
-    #   workstation (default) — single-developer use on your own machine.
-    #     A loopback target (localhost/127.0.0.1) is rewritten to
-    #     host.docker.internal so you can scan an app running on your host, and
-    #     private/LAN targets are allowed.
-    #   hosted — multi-tenant / SaaS use where customers scan public websites
-    #     they own. The loopback rewrite is DISABLED and any target that
-    #     resolves to a loopback/private/link-local/reserved IP (including the
-    #     cloud metadata address 169.254.169.254) is BLOCKED, so a customer
-    #     target can never reach the host or internal infrastructure (SSRF).
-    naviprobe_target_mode: str = "workstation"
+    # ── Target mode (which hosts a scan may reach) ──
+    #   internal (default) — scan internal and external sites you are authorized
+    #     to test. Private/LAN/intranet targets are allowed; a loopback target
+    #     (localhost/127.0.0.1) is rewritten to host.docker.internal so you can
+    #     reach an app on the Docker host. For an organization running NaviProbe
+    #     locally against its own systems. (alias: "workstation")
+    #   public_only — only public websites. Any target that resolves to a
+    #     loopback/private/link-local/reserved IP (including cloud metadata
+    #     169.254.169.254) is BLOCKED, so a user-supplied target can never reach
+    #     the host or internal infrastructure (SSRF). For a shared / multi-tenant
+    #     deployment driven by untrusted users. (alias: "hosted")
+    # In BOTH modes the scanner refuses to scan its own loopback (itself).
+    naviprobe_target_mode: str = "internal"
 
     # Logging
     log_level: str = "INFO"
 
     @property
+    def target_mode(self) -> str:
+        """Normalized mode: 'internal' or 'public_only' (accepts legacy aliases)."""
+        m = (self.naviprobe_target_mode or "").strip().lower().replace("-", "_")
+        if m in ("public_only", "hosted", "saas", "restricted", "multi_tenant"):
+            return "public_only"
+        # internal, workstation, local, standard, or anything unrecognized
+        return "internal"
+
+    @property
+    def public_only_mode(self) -> bool:
+        """True when only public targets are allowed (internal/private blocked)."""
+        return self.target_mode == "public_only"
+
+    @property
     def hosted_mode(self) -> bool:
-        """True when running as a multi-tenant hosted service (see above)."""
-        return (self.naviprobe_target_mode or "").strip().lower() == "hosted"
+        """Deprecated alias for public_only_mode (kept for backward compatibility)."""
+        return self.public_only_mode
 
 
 settings = Settings()

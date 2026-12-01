@@ -32,6 +32,7 @@ from naviprobe.llm.resilient import (
 )
 from naviprobe.shared.activity import ActivityTracker
 from naviprobe.shared.agent_state import AgentState
+from naviprobe.shared.cancellation import is_cancelled
 from naviprobe.shared.context_manager import ContextConfig, ContextManager
 from naviprobe.shared.tool_types import AgentResult, ToolDef, ToolSet
 
@@ -172,6 +173,11 @@ def _make_think_node(resilient, agent_name, run_id, tracker, agent_t0, max_itera
         iteration = state["iteration"]
         step = f"[{run_id}] step {iteration + 1}/{max_iterations}"
 
+        # Stop before the next (costly) LLM call if the scan was cancelled.
+        if is_cancelled():
+            logger.info(f"{step} — cancellation requested, stopping agent")
+            return {"status": "cancelled", "error": "Scan cancelled by user"}
+
         if iteration >= max_iterations:
             return {"status": "error", "error": f"Hit iteration limit ({max_iterations})"}
 
@@ -305,7 +311,7 @@ def _make_execute_node(tools: ToolSet, agent_name: str, run_id: str, tracker: Ac
 
 def _router(state: AgentState) -> Literal["think", "execute_tool", "end"]:
     status = state.get("status", "thinking")
-    if status in ("done", "error"):
+    if status in ("done", "error", "cancelled"):
         return "end"
     if status == "executing":
         return "execute_tool"
@@ -316,6 +322,9 @@ def _router(state: AgentState) -> Literal["think", "execute_tool", "end"]:
 
 def _make_post_execute_router(max_iterations: int):
     def _post_execute_router(state: AgentState) -> Literal["think", "end"]:
+        # Halt after the current tool call if the scan was cancelled.
+        if is_cancelled():
+            return "end"
         if state.get("iteration", 0) >= max_iterations:
             return "end"
         return "think"

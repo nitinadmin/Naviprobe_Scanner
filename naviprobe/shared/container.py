@@ -69,9 +69,9 @@ def _rewrite_enabled() -> bool:
         return False
     try:
         from naviprobe.shared.config import settings
-        return not settings.hosted_mode
+        return not settings.public_only_mode
     except Exception:
-        # Fail safe: if we can't read config, assume hosted and do NOT rewrite.
+        # Fail safe: if we can't read config, don't rewrite.
         return False
 
 
@@ -86,6 +86,25 @@ def rewrite_loopback_host(host: str) -> str:
     if _rewrite_enabled() and host.lower() in LOOPBACK_HOSTS:
         return DOCKER_HOST_ALIAS
     return host
+
+
+def scanner_loopback_reason(host: str) -> str | None:
+    """Reason to refuse, if `host` is the scanner's own loopback.
+
+    Call this at the network edge AFTER the loopback rewrite. In internal mode a
+    loopback target is rewritten to the Docker host, so this only fires when the
+    final destination really is the NaviProbe container itself (public_only mode,
+    or rewrite disabled). Scanning that would mean the scanner attacking its own
+    API/services, never a user's target, so it is always refused.
+    """
+    if host and host.strip().lower() in LOOPBACK_HOSTS:
+        return (
+            f"Refusing to scan '{host}': that address is the scanner's own "
+            f"loopback (the NaviProbe container itself), not a target. Use the "
+            f"host's real address — host.docker.internal for an app on the Docker "
+            f"host, or the target's LAN IP / hostname."
+        )
+    return None
 
 
 def rewrite_loopback_url(url: str) -> str:

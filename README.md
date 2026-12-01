@@ -2,6 +2,14 @@
 
 **AI-powered adversarial security testing platform.**
 
+> ⚠️ **Authorized use only.** NaviProbe actively probes and exploits the targets
+> you point it at. Only scan systems you **own or have explicit written
+> authorization to test**. The scope file for each scan is your authorization
+> record — list only hosts you are permitted to test. Scanning systems without
+> authorization is illegal in most jurisdictions and is solely your
+> responsibility as the operator. Run it locally against your own internal or
+> staging systems; see [DEPLOYMENT.md](DEPLOYMENT.md) → *Choosing a target mode*.
+
 ---
 
 ## Get the code and open it in your editor

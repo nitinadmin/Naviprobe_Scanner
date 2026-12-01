@@ -33,10 +33,12 @@ services:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - NAVIPROBE_API_TOKEN=${NAVIPROBE_API_TOKEN:-}
-      # workstation (default) = scan apps on your machine (localhost rewritten
-      # to the host; private targets allowed). hosted = multi-tenant service;
-      # customers scan public sites they own, internal/metadata IPs are blocked.
-      - NAVIPROBE_TARGET_MODE=${NAVIPROBE_TARGET_MODE:-workstation}
+      # internal (default) = scan internal + external sites you're authorized to
+      # test (private/LAN/intranet allowed; localhost reaches the Docker host).
+      # public_only = shared/multi-tenant deployment; only public sites, any
+      # internal/private/metadata IP is blocked (SSRF guard). The scanner never
+      # scans its own loopback in either mode.
+      - NAVIPROBE_TARGET_MODE=${NAVIPROBE_TARGET_MODE:-internal}
       - NAVIPROBE_ALLOWED_ROOTS=/repos:/config:/data:/tmp
       - NAVIPROBE_CORS_ORIGINS=${NAVIPROBE_CORS_ORIGINS:-}
       - NAVIPROBE_LOG_DIR=/data/logs

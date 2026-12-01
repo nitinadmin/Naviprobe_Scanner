@@ -133,7 +133,7 @@ class ScopeValidator:
         if block_internal_targets is None:
             try:
                 from naviprobe.shared.config import settings
-                block_internal_targets = settings.hosted_mode
+                block_internal_targets = settings.public_only_mode
             except Exception:
                 block_internal_targets = False
         self._block_internal_targets = bool(block_internal_targets)

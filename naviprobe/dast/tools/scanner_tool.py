@@ -25,7 +25,11 @@ from typing import Any
 from urllib.parse import urlparse
 
 from naviprobe.dast.discovery import ScannerDiscovery
-from naviprobe.shared.container import rewrite_loopback_host, rewrite_loopback_url
+from naviprobe.shared.container import (
+    rewrite_loopback_host,
+    rewrite_loopback_url,
+    scanner_loopback_reason,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -246,6 +250,11 @@ async def run_scanner(params: dict[str, Any]) -> dict[str, Any]:
     host, port, err = _parse_target(target)
     if err:
         return {"success": False, "error": err}
+
+    # Never let the scanner attack its own loopback (itself).
+    _loop = scanner_loopback_reason(host)
+    if _loop:
+        return {"success": False, "error": _loop}
 
     if scanner == "nmap":
         ports = str(params.get("ports", "")).strip()

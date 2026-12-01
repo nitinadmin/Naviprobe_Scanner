@@ -31,6 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from naviprobe.shared.activity import Activity, ActivityTracker, ActivityType
+from naviprobe.shared.cancellation import reset_cancel_check, set_cancel_check
 from naviprobe.shared.config import settings
 from naviprobe.shared.constants import DEFAULT_MAX_ITERATIONS
 from naviprobe.shared.endpoints import normalize_endpoint as _normalize_endpoint
@@ -198,6 +199,7 @@ async def _require_api_token(request: Request, call_next):
 _scans: dict[str, dict] = {}
 _findings: dict[str, dict] = {}
 _events: dict[str, list[dict]] = {}   # scan_id → list of activity events
+_cancel_requested: set[str] = set()   # scan_ids asked to stop (cooperative cancellation)
 
 # SQLite database pool. Initialized on startup when settings.db_enabled.
 _db_pool: Any = None
@@ -361,6 +363,7 @@ async def _run_sast_background(scan_id: str, req: SASTScanRequest):
     """Run SAST scan in background and update the store."""
     _scans[scan_id]["status"] = "running"
     tracker = _make_tracker(scan_id)
+    _cancel_token = set_cancel_check(lambda: scan_id in _cancel_requested)
     try:
         from naviprobe.llm import create_llm_client
         from naviprobe.llm.resilient import RetryConfig
@@ -420,12 +423,15 @@ async def _run_sast_background(scan_id: str, req: SASTScanRequest):
         _scans[scan_id]["status"] = "failed"
         _scans[scan_id]["error"] = str(e)
         _scans[scan_id]["completed_at"] = datetime.now(timezone.utc).isoformat()
+    finally:
+        _finalize_cancellation(scan_id, _cancel_token)
 
 
 async def _run_dast_background(scan_id: str, req: DASTScanRequest):
     """Run DAST scan in background."""
     _scans[scan_id]["status"] = "running"
     tracker = _make_tracker(scan_id)
+    _cancel_token = set_cancel_check(lambda: scan_id in _cancel_requested)
     try:
         from naviprobe.dast.orchestrator import run_dast_scan
         from naviprobe.dast.scope import load_scope_yaml
@@ -464,12 +470,15 @@ async def _run_dast_background(scan_id: str, req: DASTScanRequest):
         _scans[scan_id]["status"] = "failed"
         _scans[scan_id]["error"] = str(e)
         _scans[scan_id]["completed_at"] = datetime.now(timezone.utc).isoformat()
+    finally:
+        _finalize_cancellation(scan_id, _cancel_token)
 
 
 async def _run_pipeline_background(scan_id: str, req: PipelineScanRequest):
     """Run full pipeline in background."""
     _scans[scan_id]["status"] = "running"
     tracker = _make_tracker(scan_id)
+    _cancel_token = set_cancel_check(lambda: scan_id in _cancel_requested)
     try:
         from naviprobe.dast.scope import load_scope_yaml
         from naviprobe.llm import create_llm_client
@@ -506,6 +515,25 @@ async def _run_pipeline_background(scan_id: str, req: PipelineScanRequest):
         _scans[scan_id]["status"] = "failed"
         _scans[scan_id]["error"] = str(e)
         _scans[scan_id]["completed_at"] = datetime.now(timezone.utc).isoformat()
+    finally:
+        _finalize_cancellation(scan_id, _cancel_token)
+
+
+def _finalize_cancellation(scan_id: str, token) -> None:
+    """Reset the cancel check and, if a stop was requested, mark the scan cancelled.
+
+    Runs in the background task's finally block, so it overrides whatever final
+    status the run set (completed/failed) with "cancelled". Partial findings
+    already persisted during the run are kept.
+    """
+    reset_cancel_check(token)
+    if scan_id in _cancel_requested:
+        _scans[scan_id]["status"] = "cancelled"
+        if not _scans[scan_id].get("completed_at"):
+            _scans[scan_id]["completed_at"] = datetime.now(timezone.utc).isoformat()
+        if not _scans[scan_id].get("error"):
+            _scans[scan_id]["error"] = "Scan cancelled by user"
+        _cancel_requested.discard(scan_id)
 
 
 def _store_engagement(scan_id: str, scan_type: str, engagement):
@@ -716,7 +744,7 @@ async def create_scope(req: ScopeCreateRequest):
     # so a scope the user built for "localhost" also covers the rewritten host
     # and a scan aimed straight at host.docker.internal is never blocked.
     from naviprobe.shared.container import DOCKER_HOST_ALIAS, LOOPBACK_HOSTS, in_container
-    if in_container() and not settings.hosted_mode and any(h.lower() in LOOPBACK_HOSTS for h in hosts):
+    if in_container() and not settings.public_only_mode and any(h.lower() in LOOPBACK_HOSTS for h in hosts):
         if DOCKER_HOST_ALIAS not in hosts:
             hosts.append(DOCKER_HOST_ALIAS)
 
@@ -1009,6 +1037,30 @@ async def get_scan(scan_id: str):
         scan_findings = db_scan["findings"]   # findings live in DB for sharded scans
         scan = {**scan, "status": db_scan["status"], "finding_count": db_scan["finding_count"]}
     return {**scan, "findings": scan_findings}
+
+
+@app.post("/api/scans/{scan_id}/cancel")
+async def cancel_scan(scan_id: str):
+    """Request a running scan to stop.
+
+    Cooperative: the scan halts after its current agent step (no partial LLM
+    call is wasted, and findings already recorded are kept). A sharded/worker
+    scan not tracked in this process can't be cancelled here.
+    """
+    scan = _scans.get(scan_id)
+    if scan is None:
+        raise HTTPException(status_code=404, detail=f"Scan {scan_id} not found (or not cancelable from this process).")
+    if scan["status"] in ("completed", "failed", "cancelled"):
+        return {"id": scan_id, "status": scan["status"], "message": "Scan already finished."}
+
+    _cancel_requested.add(scan_id)
+    scan["status"] = "cancelling"
+    logger.info(f"Cancellation requested for scan {scan_id}")
+    return {
+        "id": scan_id,
+        "status": "cancelling",
+        "message": "Stop requested. The scan will halt after the current step.",
+    }
 
 
 @app.get("/api/scans/{scan_id}/events")

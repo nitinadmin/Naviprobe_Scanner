@@ -180,7 +180,7 @@ docker compose --profile demo up -d
 | `OPENAI_API_KEY` | | OpenAI API key (if using openai provider) |
 | `LOG_LEVEL` | `INFO` | Logging level: DEBUG, INFO, WARNING, ERROR |
 | `NAVIPROBE_PORT` | `8000` | Dashboard port |
-| `NAVIPROBE_TARGET_MODE` | `workstation` | `workstation` = scan apps on the host machine (localhost reaches the host, private targets allowed). `hosted` = multi-tenant service; see **Scanning external customer websites** below |
+| `NAVIPROBE_TARGET_MODE` | `internal` | `internal` = scan internal + external sites you're authorized to test (private/LAN/intranet allowed; localhost reaches the Docker host). `public_only` = only public sites, internal/private/metadata IPs blocked (for shared/multi-tenant use). Legacy aliases `workstation`/`hosted` still work. See **Choosing a target mode** below |
 | `DB_ENABLED` | `true` | Enable SQLite persistence |
 | `DATABASE_URL` | `sqlite:////data/naviprobe.db` | SQLite file path |
 
@@ -201,46 +201,70 @@ The container needs outbound access to:
 
 ---
 
-## Scanning external customer websites (hosted mode)
+## Choosing a target mode
 
-To run NaviProbe as a service where customers scan their own public websites,
-set `NAVIPROBE_TARGET_MODE=hosted`. This changes two behaviors so a customer
-target can never reach your own infrastructure:
+`NAVIPROBE_TARGET_MODE` controls which hosts a scan is allowed to reach. Pick
+the one that matches how you deploy NaviProbe.
 
-- The `localhost` → host convenience rewrite is **disabled**.
-- Any target that resolves to a **loopback, private (RFC 1918), link-local,
-  or reserved** IP — including the cloud metadata endpoint `169.254.169.254` —
-  is **blocked**, even if the hostname is listed in the scope. This is checked
-  per request, so a name that is later re-pointed inward is caught too.
+| | `internal` (default) | `public_only` |
+|---|---|---|
+| Who drives it | your own team, on your network | a shared service with untrusted users |
+| Internal / private / LAN / intranet targets | **allowed** | **blocked** |
+| Public websites | allowed | allowed |
+| `localhost` target | rewritten to the Docker host | blocked |
+| Cloud metadata `169.254.169.254` | allowed (it's internal) | blocked |
+| Scans its own loopback | **never** | **never** |
 
-Each scan still runs against the hosts listed in that scan's scope, so hosted
-mode is a safety net *on top of* the per-customer scope — not a replacement for
-it. A scope for an external site looks like:
+Legacy values `workstation` (= `internal`) and `hosted` (= `public_only`) still
+work. In **both** modes the scanner refuses to scan its own loopback (the
+NaviProbe container itself), and the per-scan **scope file is the authorization
+record** — only list hosts you are permitted to test.
+
+### Scanning internal sites (the common self-hosted case)
+
+Run with the default `internal` mode and put the internal host in the scope:
 
 ```yaml
 approved_hosts:
-  - app.customer-example.com     # exact host, or a wildcard like *.customer-example.com
+  - intranet.corp.local          # exact host, wildcard (*.corp.local),
+  - 10.20.0.0/16                 # or a CIDR range are all accepted
 approved_ports:
   - 443
+  - 8080
 approved_protocols:
   - https
-max_request_rate: 10             # be gentle with production sites
-exploitation_level: 1            # start detect-only; raise only by agreement
+  - http
+max_request_rate: 10             # be gentle with production systems
+exploitation_level: 1            # start detect-only; raise by agreement
 allow_destructive_writes: false
 ```
 
-**Authorization is mandatory and is your responsibility as the operator.**
-Only scan a host the customer owns or is contractually authorized to test.
-Capture that authorization (signed engagement / rules of engagement / an
-explicit allowlist of domains the customer attests to owning) in your own
-onboarding before a scan runs, and keep per-customer scans partitioned with the
-`X-Customer-Id` header (`default_customer_id` otherwise). Scanning a third party
-without authorization is illegal in most jurisdictions.
+**Network reachability:** the NaviProbe container must be able to *route* to the
+internal target. With Docker's default bridge network it can reach hosts the
+Docker host can reach. If an internal target isn't reachable:
 
-> Residual risk: the guard resolves the host, and the connection re-resolves
-> independently, so it narrows but does not fully close a DNS-rebinding race.
-> For high-assurance deployments, also run the container with egress firewall
-> rules that deny your internal ranges.
+- Add `--network host` (Linux) / `network_mode: host` in compose so the
+  container shares the host's network and DNS, **or**
+- Attach the container to a Docker network that can reach the target, **or**
+- Ensure internal DNS resolves inside the container (mount `/etc/resolv.conf`
+  or set `dns:` in compose) for intranet hostnames.
+
+> The `localhost` rewrite is a convenience for scanning an app on the **Docker
+> host** from inside the container — `http://localhost:PORT` is sent to
+> `host.docker.internal`. To scan a service on another machine, use that
+> machine's IP or hostname, not `localhost`.
+
+### Running a shared / multi-tenant service (`public_only`)
+
+Set `NAVIPROBE_TARGET_MODE=public_only` when untrusted users supply the targets
+and must not be able to reach internal infrastructure. Internal/private/metadata
+IPs are blocked even if listed in a scope, the `localhost` rewrite is off, and
+per-customer scans should be partitioned with the `X-Customer-Id` header.
+
+> Residual risk (public_only): the guard resolves the host, and the connection
+> re-resolves independently, so it narrows but does not fully close a
+> DNS-rebinding race. For high-assurance deployments, also run the container with
+> egress firewall rules that deny your internal ranges.
 
 ---
 
