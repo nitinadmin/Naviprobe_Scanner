@@ -1,4 +1,9 @@
-# NaviProbe — Customer Deployment Guide
+# NaviProbe — Deployment Guide
+
+NaviProbe runs locally in a single container. Deploy it to scan your own
+internal, staging, or external systems — or systems you are explicitly
+authorized to test on an engagement. Only ever point it at hosts you own or are
+permitted to test; the scope file for each scan is your authorization record.
 
 ## Quick start (under 5 minutes)
 
@@ -9,18 +14,26 @@ docker build -t naviprobe .
 # 2. Start the dashboard
 docker run -d \
   --name naviprobe \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   -e ANTHROPIC_API_KEY=sk-ant-your-key-here \
   naviprobe
 
-# 3. Open http://localhost:8000
+# 3. Get the dashboard access token (auto-generated on first start; not your LLM key)
+docker exec naviprobe cat /data/.api_token
+
+# 4. Open http://localhost:8000 and paste that token when prompted
 ```
+
+> Two secrets: the **LLM API key** (`ANTHROPIC_API_KEY`, above) lets NaviProbe
+> call the model; the **dashboard token** (`NAVIPROBE_API_TOKEN`) is the password
+> to NaviProbe's own UI/API and is auto-generated — you just read it to log in.
+> Set `NAVIPROBE_API_TOKEN` only if you want to manage it yourself.
 
 ---
 
 ## Deployment scenarios
 
-### Scenario 1: Scan a customer's GitHub repo (most common)
+### Scenario 1: Scan a GitHub repo
 
 ```bash
 docker run -d \
@@ -174,6 +187,8 @@ docker compose --profile demo up -d
 
 | Variable | Default | Description |
 |---|---|---|
+| `NAVIPROBE_API_TOKEN` | (auto) | Bearer token for the API/dashboard. Blank = a unique token is generated on first run and persisted to `<data>/.api_token` (stable per install). Set a value to override. Read it with `docker compose exec naviprobe cat /data/.api_token` |
+| `NAVIPROBE_TOKEN_FILE` | `<data>/.api_token` | Where the auto-generated per-install token is stored |
 | `ANTHROPIC_API_KEY` | (required) | Anthropic API key |
 | `LLM_PROVIDER` | `anthropic` | LLM provider: anthropic, openai, ollama |
 | `LLM_MODEL` | `claude-sonnet-4-6` | Model to use |

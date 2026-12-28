@@ -155,18 +155,76 @@ if _cors_origins:
 _PUBLIC_PATHS = frozenset({"/", "/api/health", "/docs", "/redoc", "/openapi.json"})
 
 
+def _token_file() -> Path:
+    """Path where the auto-generated per-install token is persisted.
+
+    Defaults to a dotfile next to the SQLite database (both live on the /data
+    volume), so each install — i.e. each data volume — gets its own token that
+    survives restarts.
+    """
+    configured = (settings.naviprobe_token_file or "").strip()
+    if configured:
+        return Path(configured).expanduser()
+    # Derive the data dir from the sqlite DATABASE_URL, else fall back to /data.
+    data_dir = "/data"
+    db_url = settings.database_url or ""
+    if db_url.startswith("sqlite"):
+        db_path = db_url.split("///")[-1]
+        if db_path and db_path not in ("", ":memory:"):
+            parent = os.path.dirname("/" + db_path.lstrip("/"))
+            if parent:
+                data_dir = parent
+    return Path(data_dir) / ".api_token"
+
+
 def _resolve_api_token() -> str:
+    # 1) An explicit env token always wins (operator-managed / secrets manager).
     token = (settings.naviprobe_api_token or "").strip()
     if token:
         return token
+
+    # 2) Reuse a token persisted on a previous run (stable per install).
+    tf = _token_file()
+    try:
+        if tf.is_file():
+            saved = tf.read_text(encoding="utf-8").strip()
+            if saved:
+                settings.naviprobe_api_token = saved
+                logger.info(f"Loaded the persisted API token for this install from {tf}.")
+                return saved
+    except OSError:
+        pass
+
+    # 3) First run on this install: generate a unique token and persist it.
     token = secrets.token_urlsafe(32)
     settings.naviprobe_api_token = token
-    logger.warning(
-        "NAVIPROBE_API_TOKEN not set — generated a one-time token for this process. "
-        "Paste it into the dashboard when prompted, or send it as "
-        "'Authorization: Bearer <token>'. Set NAVIPROBE_API_TOKEN to make it stable.\n"
-        f"    API token: {token}"
-    )
+    persisted = False
+    try:
+        tf.parent.mkdir(parents=True, exist_ok=True)
+        tf.write_text(token + "\n", encoding="utf-8")
+        try:
+            os.chmod(tf, 0o600)
+        except OSError:
+            pass
+        persisted = True
+    except OSError as e:
+        logger.debug(f"Could not persist API token to {tf}: {e}")
+
+    if persisted:
+        logger.warning(
+            "NAVIPROBE_API_TOKEN not set — generated a unique token for this install "
+            f"and saved it to {tf} (stable across restarts). Read it any time with:\n"
+            f"    docker compose exec naviprobe cat {tf}\n"
+            "Paste it into the dashboard, or send it as 'Authorization: Bearer <token>'.\n"
+            f"    API token: {token}"
+        )
+    else:
+        logger.warning(
+            "NAVIPROBE_API_TOKEN not set and the token file could not be written "
+            f"({tf}) — generated a one-time token that CHANGES on restart. Set "
+            "NAVIPROBE_API_TOKEN, or mount a writable /data volume, to make it stable.\n"
+            f"    API token: {token}"
+        )
     return token
 
 

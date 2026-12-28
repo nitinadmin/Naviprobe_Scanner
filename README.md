@@ -84,22 +84,31 @@ folder, then run every command below in the editor's built-in terminal:
 AI coding assistants (Claude Code, Copilot, Cursor, etc.) work on the folder
 like any other project. Opening the repo in one is all the setup they need.
 
-### 3. Configure your key
+### 3. Configure your LLM key
 
 ```bash
 cp .env.example .env
 ```
 
-Open `.env` in the editor and set:
+NaviProbe uses **two different secrets** — it's worth knowing which is which:
+
+| | What it is | Do you set it? |
+|---|---|---|
+| **LLM API key** (`ANTHROPIC_API_KEY`) | lets NaviProbe call the AI model | **Yes — this is the one thing you must provide** |
+| **Dashboard token** (`NAVIPROBE_API_TOKEN`) | the password to NaviProbe's own web UI / API | No — it's auto-generated; you just read it to log in (Step 4) |
+
+So for now you only need to set your LLM key. Open `.env` in the editor:
 
 ```ini
-ANTHROPIC_API_KEY=sk-ant-...            # or OPENAI_API_KEY with LLM_PROVIDER=openai
-NAVIPROBE_API_TOKEN=<paste a random value>
+ANTHROPIC_API_KEY=sk-ant-...            # or set OPENAI_API_KEY + LLM_PROVIDER=openai
+NAVIPROBE_API_TOKEN=                     # leave blank — generated automatically
 ```
 
-Generate the token with `openssl rand -hex 32` (macOS/Linux/Git Bash), or
-use any long random string. `.env` is git-ignored, so your key is never
-committed.
+Leave `NAVIPROBE_API_TOKEN` blank: on first run NaviProbe generates a unique
+dashboard token for this install and saves it to the data volume, so it stays
+the same across restarts (Step 4 shows how to read it). Only set a value if you
+want to manage it yourself (e.g. `openssl rand -hex 32`). `.env` is git-ignored,
+so your key is never committed.
 
 ### 4. Run it
 
@@ -110,13 +119,14 @@ docker compose up -d --build       # first run builds the image (a few minutes)
 docker compose ps                  # STATUS should become "healthy"
 ```
 
-Open <http://localhost:8000> and paste your `NAVIPROBE_API_TOKEN` when the
-dashboard asks for it.
+Open <http://localhost:8000>. The dashboard asks for the **access token** — this
+is the auto-generated dashboard token (not your LLM key). Read it and paste it in:
 
-NaviProbe generated a random token when the container started and printed it to the logs. The container is running now, so you can read it with:
+```bash
+docker compose exec naviprobe cat /data/.api_token
+```
 
-
-docker compose logs naviprobe | grep "API token"
+(If you set your own `NAVIPROBE_API_TOKEN` in `.env`, paste that value instead.)
 
 Useful follow-ups:
 
@@ -147,7 +157,7 @@ docker compose up -d --build
 |---|---|
 | `Cannot connect to the Docker daemon` | Start Docker Desktop and wait until it says *running*. |
 | `port is already allocated` | Set `NAVIPROBE_PORT=8001` in `.env` and open <http://localhost:8001>. |
-| Dashboard returns 401 / asks for a token again | The token you pasted doesn't match `NAVIPROBE_API_TOKEN`. If you left it blank, find the generated token with `docker compose logs naviprobe`. |
+| Dashboard returns 401 / asks for a token again | The token you pasted doesn't match. If you left `NAVIPROBE_API_TOKEN` blank, read the auto-generated one with `docker compose exec naviprobe cat /data/.api_token`. |
 | Health says `"llm_configured": false` | `ANTHROPIC_API_KEY` is empty. Fix `.env` and run `docker compose up -d`, or add the key from the dashboard. |
 | DAST can't reach an app on your machine | Use `http://host.docker.internal:<port>` as the target, not `localhost`, and list that host in your scope file. |
 | Apple Silicon build is slow | This is normal on the first build; later builds use the cache. |
@@ -166,7 +176,8 @@ volume (nothing to provision) and the vector memory uses the bundled
 docker build -t naviprobe .
 
 # Run — pass your key, persist data in a named volume
-docker run -p 8000:8000 \
+# (bind to 127.0.0.1 so the dashboard isn't exposed on your network)
+docker run -p 127.0.0.1:8000:8000 \
   -e ANTHROPIC_API_KEY=sk-ant-... \
   -v naviprobe-data:/data \
   naviprobe
@@ -239,9 +250,38 @@ naviprobe sast scan --repo ./demo/vulnerable_app --budget 100000
 naviprobe sast scan --repo ./demo/vulnerable_app --cost-budget 0.50
 ```
 
+## Scan a running app (DAST)
+
+DAST attacks a live target you are authorized to test. The target's host, port,
+and protocol must be listed in a **scope file** — that scope is your
+authorization record.
+
+**Dashboard:** open <http://localhost:8000> → **New scan → DAST**, enter the
+target URL, then either **Build a scope** (fill in approved hosts/ports) or
+**Use existing file** (point at a scope under `/config`). A **Stop** button in
+the header cancels a running scan.
+
+**CLI:**
+
+```bash
+# Scan an app on your machine (the container reaches it via host.docker.internal)
+naviprobe dast scan \
+  --target http://host.docker.internal:3001 \
+  --scope /config/local-workstation.yaml --db
+
+# Full pipeline: SAST the source, then DAST the running app armed with that intel
+naviprobe scan --repo ./my-app --target https://app.internal.example \
+  --scope /config/scope.yaml --db
+```
+
+Which hosts a scan may reach is controlled by `NAVIPROBE_TARGET_MODE` (default
+`internal` — scan internal and external sites you're authorized to test). See
+[DEPLOYMENT.md](DEPLOYMENT.md) → *Choosing a target mode* for scope examples,
+authenticated scanning, and container network reachability.
+
 ## What You'll See
 
-The demo vulnerable app has 8 intentional vulnerabilities. NaviProbe's agents will find:
+The demo vulnerable app has intentional vulnerabilities across these classes. NaviProbe's agents will find:
 
 - **SQL Injection** in `/api/users/search` and `/api/login` — tainted params traced from HTTP input to raw SQL string interpolation
 - **Command Injection** in `/api/tools/ping` — user input passed to `subprocess.run(shell=True)`
@@ -273,8 +313,8 @@ naviprobe/
 │   │   ├── workspace.py    ← Isolated scan workspace (full + quick scan modes)
 │   │   ├── orchestrator.py ← Runs all agents, collects findings, error isolation
 │   │   └── export.py       ← SAST→DAST intel export (JSON handoff)
-│   ├── dast/               ← TODO: week 5-6
-│   ├── orchestration/      ← TODO: week 7
+│   ├── dast/               ← DAST kill chain: recon → application → chaining agents, scope enforcement, auth
+│   ├── orchestration/      ← Full pipeline: SAST → DAST intel handoff
 │   └── cli.py              ← Typer CLI with Rich output
 ├── demo/vulnerable_app/    ← Intentionally vulnerable FastAPI app
 └── docker-compose.yml      ← NaviProbe (SQLite) + demo vulnerable app

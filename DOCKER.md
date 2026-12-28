@@ -23,7 +23,7 @@ configuration needed.
 ## 2. Run it (just add your key)
 
 ```bash
-docker run -p 8000:8000 \
+docker run -p 127.0.0.1:8000:8000 \
   -e ANTHROPIC_API_KEY=sk-ant-... \
   -v naviprobe-data:/data \
   naviprobe
@@ -31,10 +31,27 @@ docker run -p 8000:8000 \
 
 Then open **http://localhost:8000**.
 
+- `-p 127.0.0.1:8000:8000` — binds the dashboard to loopback only, so it isn't
+  exposed on your network. Drop the `127.0.0.1:` prefix only if you deliberately
+  want LAN access (the API then relies solely on the bearer token).
 - `-e ANTHROPIC_API_KEY=...` — your LLM key (use `OPENAI_API_KEY` with
   `-e LLM_PROVIDER=openai` for OpenAI).
 - `-v naviprobe-data:/data` — persists the SQLite database (scans, findings,
   and vector memory) across restarts. Omit it for an ephemeral run.
+
+### The API token
+
+Every request needs a bearer token. If you don't set `NAVIPROBE_API_TOKEN`,
+NaviProbe generates a unique one for this install on first start and saves it to
+the data volume (`/data/.api_token`) — stable across restarts. Read it with:
+
+```bash
+docker exec naviprobe cat /data/.api_token
+```
+
+Or set your own fixed value with `-e NAVIPROBE_API_TOKEN=...` (it always wins).
+Paste the token when the dashboard prompts, or send it as
+`Authorization: Bearer <token>` on API calls.
 
 ### Set the key at runtime instead of `-e`
 
@@ -78,7 +95,7 @@ it at runtime. The SQLite database lives in the `naviprobe-data` named volume.
 Mount a local repository read-only and point a SAST scan at it:
 
 ```bash
-docker run -p 8000:8000 \
+docker run -p 127.0.0.1:8000:8000 \
   -e ANTHROPIC_API_KEY=sk-ant-... \
   -v naviprobe-data:/data \
   -v /path/to/your/repo:/repos/myapp:ro \
@@ -122,6 +139,11 @@ docker run --rm \
 | `OPENAI_API_KEY` | *(empty)* | OpenAI key (with `LLM_PROVIDER=openai`) |
 | `LLM_PROVIDER` | `anthropic` | `anthropic` \| `openai` \| `ollama` |
 | `LLM_MODEL` | `claude-sonnet-4-6` | model id |
+| `NAVIPROBE_API_TOKEN` | *(auto)* | Bearer token. Blank = auto-generated per install at `/data/.api_token` (stable); set to override |
+| `NAVIPROBE_TARGET_MODE` | `internal` | `internal` = scan internal + external authorized targets; `public_only` = public sites only (internal/metadata IPs blocked). See DEPLOYMENT.md |
+| `NAVIPROBE_PORT` | `8000` | dashboard port (Compose) |
+| `NAVIPROBE_CORS_ORIGINS` | *(empty)* | comma-separated allowed cross-origin origins (blank = same-origin only) |
+| `SCAN_REPO_PATH` | `./demo` | local repo mounted read-only at `/repos` for SAST (Compose) |
 | `DB_ENABLED` | `true` | persist to SQLite |
 | `DATABASE_URL` | `sqlite:////data/naviprobe.db` | SQLite path (`sqlite:///rel.db`, `sqlite:////abs.db`, or a bare path) |
 | `MEMORY_ENABLED` | `false` | cross-scan vector memory |

@@ -81,6 +81,10 @@ class Settings(BaseSettings):
     # Bearer token required on every /api/* route except /api/health. If left
     # blank, a random token is generated at startup and printed to the log.
     naviprobe_api_token: str = ""
+    # Where the auto-generated per-install token is persisted when
+    # NAVIPROBE_API_TOKEN is not set. Lives on the data volume so it is unique
+    # per install and stable across restarts. Blank = default (<data>/.api_token).
+    naviprobe_token_file: str = ""
     # Comma-separated list of origins allowed to call the API cross-origin.
     # Blank (default) = same-origin only; no CORS headers are emitted at all.
     naviprobe_cors_origins: str = ""
